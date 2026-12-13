@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172322">
+<meta name="description" content="Explore the Professor in a 3D workshop. Run a joint demonstration, inspect the shoulder mechanism and compare ten matched views of the TSJ robot.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>The Professor · TSJ Workshop</title>
+<link rel="stylesheet" href="assets/workshop.css">
+<link rel="stylesheet" href="assets/match.css">
+<link rel="icon" href="assets/mark.svg">
+<link rel="canonical" href="https://qichenwang06.github.io/professor-garage/">
+<meta property="og:title" content="The Professor · TSJ Workshop">
+<meta property="og:description" content="Explore the robot in 3D, inspect the moving shoulder in cutaway and compare the reconstructed shapes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://qichenwang06.github.io/professor-garage/">
+<meta property="og:image" content="https://qichenwang06.github.io/professor-garage/previews/Workshop.jpg">
+<meta property="og:image:alt" content="The gold and teal robot in a 3D model of the workshop">
+<script src="assets/boot.js"></script>
+</head>
+<body>
+<main id="stage" aria-label="Three-dimensional garage and Professor robot">
+  <div id="loading"><img src="assets/mark.svg" alt="" width="58"><span id="opening" role="status">Opening the workshop…</span>
+  <div id="alternatives" hidden><a href="docs/photo-match.html#A032/full">Browse the ten renders ↗</a><a href="docs/field-notes.html">Read the field notes ↗</a><a href="./">Reload workshop</a></div>
+  <noscript>Enable JavaScript for the live workshop, or <a href="docs/field-notes.html">see the illustrated guide</a>.</noscript></div>
+</main>
+<div id="hud">
+  <header id="mast">
+    <img src="assets/mark.svg" alt="" width="49" height="49">
+    <div><p>TSJ &ensp;/&ensp; WORKSHOP</p><h1>The Professor</h1></div>
+  </header>
+  <div id="tools" class="glass">
+   <button type="button" id="photo" aria-label="Photo match" title="Compare two models at ten matched camera positions · P"><i data-icon="pair"></i><span>Photo match</span></button>
+   <button type="button" id="lighting" aria-label="Inspection lighting" title="Inspection lighting · L" aria-pressed="false"><i data-icon="sun"></i><span>Lighting</span></button>
+   <button type="button" id="cut" aria-label="Cutaway" aria-pressed="false" title="Show the drive train · C"><i data-icon="layers"></i><span>Cutaway</span></button>
+   <button type="button" id="focus" aria-label="Hide controls" title="Hide controls · H"><i data-icon="expand"></i></button>
+  </div>
+  <nav id="cameras" class="glass" aria-label="Camera views">
+   <i data-icon="camera"></i>
+   <div id="viewList"></div>
+   <button id="more" aria-label="More views" title="More camera angles" aria-expanded="false"><i data-icon="down"></i></button>
+   <div id="extraViews" class="glass" hidden></div>
+  </nav>
+  <button id="toggleDrives" class="glass" type="button" aria-label="Drive controls" aria-controls="panel" aria-expanded="false"><i data-icon="sliders"></i>Drives</button>
+  <aside id="panel" class="glass" aria-label="Arm drives">
+    <div class="panelHeading"><h2>Arm drives</h2><button id="collapse" aria-label="Collapse drive controls" title="Collapse drives"><i data-icon="close"></i></button></div>
+    <div id="sides" role="group" aria-label="Robot side"><button data-side="left" aria-pressed="true">Left</button><button data-side="both" aria-pressed="false">Both</button><button data-side="right" aria-pressed="false">Right</button></div>
+    <div id="drives"></div>
+    <div class="footer"><button id="zero" title="Reset all drives without moving the camera"><i data-icon="reset"></i>Reset pose</button><button id="info" title="Sources and controls"><i data-icon="info"></i>Guide</button></div>
+  </aside>
+  <section id="transport" class="glass" aria-label="Playback">
+   <div id="track" hidden><div id="trackHeader"><span id="status" role="status"></span><span id="clock"></span></div><input type="range" id="seek" min="0" step=".02" value="0" aria-label="Playback position"></div>
+   <div class="player">
+    <button type="button" id="tour" class="primary"><i data-icon="play"></i><span>Demo all joints</span></button>
+    <button type="button" id="gesture"><i data-icon="wave"></i><span>Play gesture</span></button>
+    <label class="speed" title="Playback speed"><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><i data-icon="down"></i></label>
+    <button type="button" id="home" title="Return to the opening view and pose · R" aria-label="Home"><i data-icon="home"></i></button>
+   </div>
+  </section>
+  <output id="hint" class="glass" hidden></output>
+  <section id="part" class="glass" hidden aria-live="polite">
+    <button id="unpick" aria-label="Close component description"><i data-icon="close"></i></button>
+    <p class="eyebrow" id="partType"></p><h2 id="partName"></h2>
+    <p id="partDetail"></p><p id="partSource"></p>
+  </section>
+</div>
+<button id="unfocus" class="glass" aria-label="Show controls" title="Show controls · H" hidden><i data-icon="minimize"></i></button>
+<section hidden id="photoStudio" aria-labelledby="photoTitle" data-mode="pair">
+  <header class="pBar">
+    <div class="pBrand"><img src="assets/mark.svg" width="36" height="36" alt=""><div><p>THE PROFESSOR</p><h2 id="photoTitle">Photo match</h2></div></div>
+    <div class="pSelect">
+      <button id="pPrev" title="Previous view · ←" aria-label="Previous view"><i data-icon="arrowLeft"></i></button>
+      <label><select id="pViews" aria-label="Photo viewpoint"></select><i data-icon="down"></i></label>
+      <button id="pNext" title="Next view · →" aria-label="Next view"><i data-icon="arrowRight"></i></button>
+    </div>
+    <div class="pEnd">
+      <button id="pInfo" aria-label="View notes" title="Camera fit and notes" aria-expanded="false" aria-controls="pNotes"><i data-icon="info"></i><span>View notes</span></button>
+      <button id="pClose" aria-label="Return to garage" title="Return to garage · Esc"><i data-icon="close"></i></button>
+    </div>
+  </header>
+  <div class="pAction">
+    <div class="pModes" role="group" aria-label="Comparison mode">
+      <button data-mode="pair" aria-pressed="true"><i data-icon="pair"></i>Pair</button>
+      <button data-mode="wipe" aria-pressed="false"><i data-icon="wipe"></i>Wipe</button>
+      <button data-mode="fade" aria-pressed="false"><i data-icon="fade"></i>Overlay</button>
+      <button data-mode="orbit" aria-pressed="false"><i data-icon="orbit"></i>Orbit</button>
+    </div>
+    <div class="pModes pFraming" role="group" aria-label="Matching detail">
+      <button id="pFit" title="Fit the original camera frame · R" aria-pressed="true">Full frame</button>
+      <button id="pHead" title="Inspect the head from this camera">Head</button>
+      <button id="pChest" title="Inspect the mechanisms from this camera">Chest</button>
+    </div>
+    <div class="pZoom">
+      <button id="pMinus" title="Zoom out" aria-label="Zoom out">−</button>
+      <output id="pScale">100%</output>
+      <button id="pPlus" title="Zoom in" aria-label="Zoom in">+</button>
+    </div>
+    <button id="pRelock" hidden title="Return to the matched viewpoint · R"><i data-icon="reset"></i>Reset camera</button>
+  </div>
+  <div id="pDisplay">
+    <div id="pFrames">
+      <div id="pPhoto" class="pFrame"><img id="pImage" alt="" draggable="false"><svg id="pSourceMarks" aria-hidden="true"></svg></div>
+      <div id="pModel" class="pFrame"><div id="pScreen"></div><svg id="pModelMarks" aria-hidden="true"></svg></div>
+      <div id="pEvents" role="group" aria-label="Drag to pan the matching views or use the wheel to zoom"></div>
+      <div id="pDivider" hidden><div><i data-icon="handle"></i></div></div>
+      <div class="pCaption" id="pLeftLabel"></div>
+      <div class="pCaption" id="pRightLabel"></div>
+    </div>
+  </div>
+  <footer class="pFoot">
+    <div class="pFootMain">
+      <div class="pSources"><label class="pSelectSource"><select id="pReference" aria-label="Reference image"><option value="original">Local photo</option><option value="prior" selected>Earlier model</option></select><i data-icon="down"></i></label>
+      <button id="pLoad" title="Choose matching workshop JPEGs for this tab only" aria-label="Choose local photos"><i data-icon="folder"></i><span>Open photos</span></button>
+      <input type="file" id="pFiles" multiple accept=".jpg,.jpeg,image/jpeg" hidden></div>
+      <div class="pCenter">
+        <p id="pHint" role="status"></p>
+        <label id="pBlend" hidden><span id="pBlendName">Model opacity</span><input id="pMix" type="range" value="50" min="0" max="100" step="1"><output id="pMixValue">50%</output></label>
+      </div>
+      <button id="pMarks" aria-pressed="false" title="Camera landmarks · G"><i data-icon="marks"></i>Landmarks</button>
+    </div>
+  </footer>
+  <aside id="pNotes" class="glass" hidden>
+    <div><p id="pCode" class="eyebrow"></p><button id="pDismiss" title="Close camera notes" aria-label="Close camera notes"><i data-icon="close"></i></button></div>
+    <h2 id="pTitle"></h2>
+    <p id="pExplanation"></p>
+    <dl id="pMetrics"></dl>
+    <p>Offsets use the full-resolution photo. Framing points helped set the camera. Face points helped set head orientation. Gold dots always mark photo coordinates, including on earlier renders. Physical dimensions remain estimates.</p>
+    <p id="pPrivacy"></p>
+    <a id="pReadout" href="docs/photo-match.html" target="_blank" rel="noopener">See the before and after measurements ↗</a>
+  </aside>
+</section>
+<dialog id="guide">
+ <button id="dismiss" aria-label="Close guide"><i data-icon="close"></i></button>
+ <p class="eyebrow">TSJ &ensp;/&ensp; FIELD NOTES</p>
+ <h2>Explore the Professor</h2>
+ <p>Drag to orbit, scroll or pinch to zoom, and right-drag to pan. Click a component for its function and source. Left and right follow the robot’s viewpoint.</p>
+ <p>Drag a slider to pose the arm. Use the small play buttons to isolate a drive. The shoulder plate carries two independent pinion motors. Equal inputs twist the arm and opposing inputs tilt the yoke.</p>
+ <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist, neck and jaw stay fixed.</p>
+ <p>Choose <strong>Photo match</strong> to compare the earlier and revised models at ten camera positions. In Wipe mode, drag the divider across the jaw or the shoulder gears.</p>
+ <div class="shortcuts"><kbd>P</kbd> Photo match <kbd>Space</kbd> Pause <kbd>C</kbd> Cutaway <kbd>L</kbd> Lighting <kbd>R</kbd> Home <kbd>H</kbd> Hide controls</div>
+ <a href="docs/field-notes.html" target="_blank" rel="noopener">Illustrated guide and measurements ↗</a>
+</dialog>
+<script src="assets/three.min.js"></script><script src="assets/OrbitControls.js"></script>
+<script src="assets/parts.js"></script>
+<script src="assets/professor-head-data.js"></script><script src="assets/professor-head.js"></script>
+<script src="assets/professor-torso.js"></script>
+<script src="assets/professor-cad-data.js"></script><script src="assets/professor-cad.js"></script>
+<script src="assets/professor-rig.js"></script><script src="assets/gesture.js"></script>
+<script src="assets/exterior.js"></script><script src="assets/garage.js"></script>
+<script src="assets/lighting.js"></script>
+<script src="assets/clearance.js"></script><script src="assets/inspect.js"></script>
+<script src="assets/icons.js"></script><script src="assets/director.js"></script>
+<script src="assets/batches.js"></script><script src="assets/movement.js"></script><script src="assets/photo-index.js"></script><script src="assets/match.js"></script>
+<script src="assets/workshop.js"></script>
+</body></html>

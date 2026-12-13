@@ -1,0 +1,55 @@
+Professor head and chest shell geometry
+
+Jesse_M created C3PO Head and C3PO Torso Version 3. The Professor viewer adapts
+their surface geometry for noncommercial educational use. The adapted shell
+meshes are distributed under the original Creative Commons Attribution–
+NonCommercial–ShareAlike terms. Both source archives contain this notice:
+
+This thing was created by Thingiverse user Jesse_M, and is licensed under Creative Commons - Attribution - Non-Commercial - Share Alike
+
+The supplied notices do not give a license version or jurisdiction.
+Creative Commons license descriptions
+https://creativecommons.org/share-your-work/cclicenses/#by-nc-sa
+
+C3PO Head by Jesse_M
+https://www.thingiverse.com/thing:3046951
+https://scavengerworkshop.net/images/ScavFiles/C3PO-Head.zip
+Source ZIP SHA-256 e25b86827c615dd34095a6f7966c5c402a41e9a795bb7a968e0690963411ed1f
+
+C3PO Torso Version 3 by Jesse_M
+https://www.thingiverse.com/thing:5877496
+https://scavengerworkshop.net/images/ScavFiles/C3PO-Torso-Version-3.zip
+Source ZIP SHA-256 c333ea8c3675e31d7492211002b0ce76759a91f7b6d09da16c01a45ccb64dfe5
+
+STL components adapted for the viewer
+
+Head
+C3PO_Head_Front_-_With_Tab_-_JesseM_-_2-1-2023.stl
+C3PO_Head_Back_-_JesseM_-_2-1-2023.stl
+C3PO_Eyes_-_JesseM_-_8-12-2018.stl
+C3PO_Neck_Bolt_-_JesseM_-_8-12-2018.stl
+
+Torso
+C3PO_Chest_Front_Version_3_-_JesseM_-_3-7-2023.stl
+C3PO_Chest_Back_Version_3_-_JesseM_-_3-7-2023.stl
+C3PO_Neck_Ring_Front-_JesseM_-_7-24-2018.stl
+C3PO_Neck_Ring_Back_-_JesseM_-_7-24-2018.stl
+
+Creator's model index at Scavenger Workshop
+https://www.scavengerworkshop.net/viewtopic.php?t=77
+
+Professor adaptations by Codex for qichenwang06, November 2026.
+The shell meshes were converted for the offline viewer, resized and fitted
+to the existing robot. The head uses a gold face, teal grille eyes and a
+stepped jaw seam. The chest has a charcoal finish and model-specific openings
+to expose the platform, working arms and shelf motors.
+
+This notice covers the two exterior shell models and their adaptations.
+The earlier comparison renders show the original fitted shells. The
+revised head and torso use new profiles fitted to the workshop views.
+The website includes rendered images and interactive display meshes.
+The original photographs, recordings, scan and editable assembly are omitted.
+
+Jesse_M also created the mechanical reference assembly used for the
+reconstructed arm hardware. The shell notice above applies to the shells.
+Three.js and OrbitControls carry their own notice in THREE-LICENSE.txt.

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare the earlier and revised Professor models from ten workshop viewpoints. Trace head and chest details at the same image scale.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>The Professor · Ten camera views</title>
+<link rel="icon" href="../assets/mark.svg">
+<link rel="stylesheet" href="./photo-match.css">
+</head>
+<body>
+<header><a href="./field-notes.html" class="brand"><img src="../assets/mark.svg" width="37" height="37" alt="">The Professor <span>/</span> Field notes</a>
+<a class="go" id="live" href="../index.html#match/A032">Open in 3D ↗</a></header>
+<main>
+<div class="intro">
+ <div><p class="eyebrow">Workshop study &nbsp; / &nbsp; 10 photographs</p><h1>How closely do the outlines match?</h1></div>
+ <p>Gold lines follow edges traced on the workshop photos. The two renders share the same camera, scale and pose. Compare the grille rims, jaw seam and chest openings.</p>
+</div>
+<section class="viewer" aria-label="Earlier and revised models">
+ <div class="bar">
+  <div class="choose"><button id="back" aria-label="Previous view">‹</button>
+   <select id="views" aria-label="Choose a view"></select>
+   <button id="next" aria-label="Next view">›</button></div>
+  <div class="controls" role="group" aria-label="Crop"><button id="head">Head</button><button id="chest">Chest</button><button id="full">Full frame</button></div>
+  <label><input type="checkbox" id="lines" checked> Photo traces</label>
+ </div>
+ <div class="panes" id="panes">
+  <figure><div class="crop"><div class="film"><img alt=""><svg aria-hidden="true"></svg></div></div><figcaption>Earlier model</figcaption></figure>
+  <figure><div class="crop"><div class="film"><img alt=""><svg aria-hidden="true"></svg></div></div><figcaption>Revised model</figcaption></figure>
+ </div>
+ <div class="bar base"><span id="counter"></span><span id="lens"></span><span id="tags"></span></div>
+</section>
+<div class="readout" aria-live="polite" aria-atomic="true">
+ <div><h2 id="name"></h2><p id="detail"></p></div>
+ <div class="scores"><table aria-label="Image gaps for this photograph"><thead><tr><th>Traced area</th><th>Earlier<br>median</th><th>Revised<br>median</th><th>Revised<br>90th pct.</th><th>Within<br>10 px</th></tr></thead><tbody id="score"></tbody></table>
+ <p class="fine" id="note"></p></div>
+</div>
+<section class="results">
+ <div class="summary"><p class="eyebrow">Five views per region</p><h2>Median gap to the traced edges</h2><p>All distances use a 1,056 px long edge. Shorter bars mean a closer match. Each bar pools the sampled points from one region.</p></div>
+ <div class="bars">
+  <div><strong>Head</strong><span>5,925 samples</span></div>
+  <div class="earlier" style="--coverage:59.6%"><span>Earlier</span><i></i><b>15.93 px</b></div>
+  <div style="--coverage:10.1%"><span>Revised</span><i></i><b>2.70 px</b></div>
+  <div><strong>Chest</strong><span>10,335 samples</span></div>
+  <div class="earlier" style="--coverage:100%"><span>Earlier</span><i></i><b>26.73 px</b></div>
+  <div style="--coverage:28%"><span>Revised</span><i></i><b>7.48 px</b></div>
+ </div>
+</section>
+<section class="methods">
+ <div><h2>How to read the gaps</h2>
+ <p>The camera fits use 324 body landmarks across ten photos. Five portraits contribute 86 additional head landmarks. The two head models share the fitted mounting point and orientation. Each keeps its own physical size.</p>
+ <p>The study follows 60 visible edges with 930 hand-picked vertices. About once per pixel along each stroke, it measures the shortest distance to the corresponding model edge. The 90th percentile gives a sense of larger misses. The last column refers to the revised model.</p>
+ <p>The front chest median fell from 10.83 to 6.70 px. The rear fell from 62.62 to 8.39 px. Traced length determines how much each view contributes. The two partial views <a href="#A025">A025</a> and <a href="#A027">A027</a> have separate scores.</p>
+ <a class="jump" href="./outline-comparison.svg">Compare all the outlines ↗</a>
+ <a class="jump" href="./outline-metrics.csv" download>Download the measurements ↓</a></div>
+ <div><h2>Where the model still differs</h2>
+ <p>In <a href="#A028">A028</a>, the bright ridge on the rear shoulder runs inside the sidewall silhouette. The main test gives a 95.6 px gap at the 90th percentile. A second test follows just that ridge to the modeled fold and gives 32.4 px. These tests measure different edges.</p>
+ <p>The right pushrod appears on opposite sides of its shaft in <a href="#A025">A025</a> and <a href="#A036">A036</a>. The reconstruction keeps the arm in its reference pose. Loose wire routing, surface reflections and the installation angle remain approximate.</p>
+ <p>These same photographs guided the reconstruction. The gaps describe alignment in these views. They cannot establish millimetre accuracy, hidden geometry or actual motor travel.</p>
+ <a class="jump" href="./fold.svg">Inspect the three shoulder folds ↗</a>
+ <a class="jump" href="./fold-metrics.csv" download>Download the fold measurements ↓</a></div>
+</section>
+<footer><p>Both images here are renders. <a id="actual" href="../index.html#match/A032">Open Photo match</a> to inspect this angle in 3D. The gold outlines come from the original photos. Only the rendered models are published here.</p><a href="./field-notes.html">Back to field notes</a></footer>
+<noscript>Enable JavaScript to switch between the ten registered views.</noscript>
+</main>
+<script src="./photo-data.js"></script>
+<script src="./photo-match.js"></script>
+</body></html>
