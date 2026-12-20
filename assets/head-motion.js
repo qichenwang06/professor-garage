@@ -4,7 +4,7 @@
 (function(host){
 'use strict';
 const D=Math.PI/180,{sin,cos,acos,sqrt,hypot,abs,max,min}=Math;
-const P=[0,1621,81],H=73,C=38,F=-30,B=8,U=-10,V=-7.5;
+const P=[0,1644,44],H=73,C=38,F=-30,B=8,U=-10,V=-7.5;
 const L=hypot(C+U-B,F+V), R=hypot(U,V);
 const dims={P,H,C,F,B,U,V,L,R,lower:[0,1355,44],hornHeight:54};
 const limits={turn:35,nod:9,tilt:11,a:49,b:49};

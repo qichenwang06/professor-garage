@@ -1,12 +1,14 @@
 /* Positive X is the Professor's anatomical left. Camera poses are in metres. */
 'use strict';
-function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) {
+function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,viewChanged,earSide}) {
   const views = {
     Garage:[[-1.46,1.37,3.15],[.16,.89,0]],
     Full:[[-.7,1.19,3.365],[0,.885,0]],
     Front:[[0,1.21,3.44],[0,.885,0]],
     Rear:[[0,1.21,-3.44],[0,.885,0]],
     Face:[[-.295,1.713,.711],[0,1.664,.093]],
+    Ear:[[.424,1.672,.11],[.038,1.671,.044]],
+    Neck:[[.065,1.412,-.254],[0,1.611,.019]],
     Linkage:[[.029,1.841,-.143],[0,1.664,.076]],
     Portrait:[[-.342,1.627,1.216],[0,1.533,0]],
     Chest:[[.08,1.42,.86],[0,1.335,0]],
@@ -57,6 +59,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
   }
   function composition(name){
     const [p,t]=views[name];const pos=new T.Vector3(...p),target=new T.Vector3(...t);
+    if(name==='Ear'&&earSide?.()==='right'){pos.x*=-1;target.x*=-1}
     if(mirror.includes(name) && side()==='right'){pos.x*=-1;target.x*=-1;}
     const offset=follow(name);target.add(offset);pos.add(offset);
     const tall=['Full','Front','Garage','Left','Right','Rear'].includes(name);
@@ -74,7 +77,9 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
   function choose(name,instant=false,keepCut=false){
     if(!views[name])name='Garage';
     current=name;fixed=true;
-    if(!keepCut)changeCutaway(autoCut.includes(name),name);
+    if(!keepCut){viewChanged?.(name);changeCutaway(autoCut.includes(name),name)}
+    for(const [id,key] of [['seeFace','Face'],['seeEar','Ear'],['seeNeck','Neck'],['seeLinks','Linkage']])
+      document.getElementById(id)?.classList.toggle('now',name===key);
     const {pos,target}=composition(name);
     if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       controls.target.copy(target);camera.position.copy(pos);tween=null;
@@ -125,7 +130,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
     if(fixed)choose(current,true,true);
     redraw();
   }
-  controls.addEventListener('start',()=>{tween=null;fixed=false;mark();redraw();});
+  controls.addEventListener('start',()=>{tween=null;fixed=false;document.querySelector('.headViews button.now')?.classList.remove('now');mark();redraw();});
   more.onclick=()=>menu(extra.hidden);
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cameras'))menu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});

@@ -103,69 +103,88 @@ window.buildLighting=function buildLighting({T,renderer,scene,camera,robot,garag
     m.color.multiplyScalar(1+1.64*f);
     m.envMapIntensity*=1.18+.71*f;
   });
-  // A compact occupancy volume for the stand, head and other fixed parts.
-  // Averaging the texture mip levels gives a broad estimate of nearby occlusion.
+  // The head casts local shadows as a separate rigid volume. Transforming
+  // the lookup with the actual cradle keeps those shadows on the socket in
+  // every pose without rebuilding a texture during a servo sweep.
+  let moveOcclusion=()=>{};
   function ambientVolume(){
     if(!renderer.capabilities.isWebGL2)return;
     const gl=renderer.getContext();
-    const cells=vec(128,480,96), corner=vec(-.256,-.016,-.192);
-    const {x:w,y:h,z:d}=cells;
-    if(gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)<Math.max(w,h,d))return;
-    const step=.004;
-    const map=new Uint8Array(w*h*d);
-    const fromWorld=new T.Matrix4().makeScale(1/step,1/step,1/step).setPosition(corner.clone().multiplyScalar(-1/step));
-    const m=new T.Matrix4(),a=vec(),b=vec(),c=vec();
-    function mark(x,y,z){
-      if(x>=0&&x<w&&y>=0&&y<h&&z>=0&&z<d)map[(x|0)+w*((y|0)+h*(z|0))]=255;
-    }
-    // Walk parallel to the shortest edge to avoid redundant samples on
-    // long, narrow triangles, especially the long extruded aluminum rails.
-    function raster(a,b,c){
-      const abx=b.x-a.x,aby=b.y-a.y,abz=b.z-a.z;
-      const acx=c.x-a.x,acy=c.y-a.y,acz=c.z-a.z;
-      const n=Math.ceil(Math.sqrt(Math.max(abx*abx+aby*aby+abz*abz,acx*acx+acy*acy+acz*acz)));
-      if(n<2)return;
-      const lx=c.x-b.x,ly=c.y-b.y,lz=c.z-b.z;
-      const l=Math.sqrt(lx*lx+ly*ly+lz*lz);
-      for(let j=1;j<=n;j++){
-        const t=j/n,N=Math.max(1,Math.ceil(t*l)),x=a.x+abx*t,y=a.y+aby*t,z=a.z+abz*t;
-        for(let k=0;k<=N;k++){
-          const f=t*k/N;
-          mark(x+lx*f,y+ly*f,z+lz*f);
+    const cells=vec(128,480,96),corner=vec(-.256,-.016,-.192),step=.004;
+    const headCells=vec(128,160,176),headCorner=vec(-.16,1.48,-.16),headStep=.0025;
+    function bake(roots,cells,corner,step){
+      const {x:w,y:h,z:d}=cells;
+      if(gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)<Math.max(w,h,d))return;
+      const map=new Uint8Array(w*h*d);
+      const fromWorld=new T.Matrix4().makeScale(1/step,1/step,1/step).setPosition(corner.clone().multiplyScalar(-1/step));
+      const m=new T.Matrix4(),a=vec(),b=vec(),c=vec();
+      function mark(x,y,z){
+        if(x>=0&&x<w&&y>=0&&y<h&&z>=0&&z<d)map[(x|0)+w*((y|0)+h*(z|0))]=255;
+      }
+      // Walk parallel to the shortest edge to avoid redundant samples on
+      // long, narrow triangles, especially the long extruded aluminum rails.
+      function raster(a,b,c){
+        const abx=b.x-a.x,aby=b.y-a.y,abz=b.z-a.z;
+        const acx=c.x-a.x,acy=c.y-a.y,acz=c.z-a.z;
+        const n=Math.ceil(Math.sqrt(Math.max(abx*abx+aby*aby+abz*abz,acx*acx+acy*acy+acz*acz)));
+        if(n<2)return;
+        const lx=c.x-b.x,ly=c.y-b.y,lz=c.z-b.z;
+        const l=Math.sqrt(lx*lx+ly*ly+lz*lz);
+        for(let j=1;j<=n;j++){
+          const t=j/n,N=Math.max(1,Math.ceil(t*l)),x=a.x+abx*t,y=a.y+aby*t,z=a.z+abz*t;
+          for(let k=0;k<=N;k++){
+            const f=t*k/N;
+            mark(x+lx*f,y+ly*f,z+lz*f);
+          }
         }
       }
-    }
-    function fill(o){
-      if(!o.isMesh||o.isInstancedMesh||o.material.transparent)return;
-      const {attributes:{position:p},index}=o.geometry;
-      m.multiplyMatrices(fromWorld,o.matrixWorld);
-      const points=new Float32Array(p.count*3);
-      for(let i=0;i<p.count;i++){
-        a.fromBufferAttribute(p,i).applyMatrix4(m).toArray(points,i*3);
-        mark(a.x,a.y,a.z);
+      function fill(o){
+        if(!o.isMesh||o.isInstancedMesh||o.material.transparent)return;
+        const {attributes:{position:p},index}=o.geometry;
+        m.multiplyMatrices(fromWorld,o.matrixWorld);
+        const points=new Float32Array(p.count*3);
+        for(let i=0;i<p.count;i++){
+          a.fromBufferAttribute(p,i).applyMatrix4(m).toArray(points,i*3);
+          mark(a.x,a.y,a.z);
+        }
+        for(let i=0;i<(index?.count||p.count);i+=3){
+          a.fromArray(points,(index?index.getX(i):i)*3);
+          b.fromArray(points,(index?index.getX(i+1):i+1)*3);
+          c.fromArray(points,(index?index.getX(i+2):i+2)*3);
+          const ab=a.distanceToSquared(b),ac=a.distanceToSquared(c),bc=b.distanceToSquared(c);
+          if(ab<=1&&bc<=1&&ac<=1)continue;
+          if(ab<=ac&&ab<=bc)raster(c,a,b);
+          else if(ac<=bc)raster(b,a,c);
+          else raster(a,b,c);
+        }
       }
-      for(let i=0;i<(index?.count||p.count);i+=3){
-        a.fromArray(points,(index?index.getX(i):i)*3);
-        b.fromArray(points,(index?index.getX(i+1):i+1)*3);
-        c.fromArray(points,(index?index.getX(i+2):i+2)*3);
-        const ab=a.distanceToSquared(b),ac=a.distanceToSquared(c),bc=b.distanceToSquared(c);
-        if(ab<=1&&bc<=1&&ac<=1)continue;
-        if(ab<=ac&&ab<=bc)raster(c,a,b);
-        else if(ac<=bc)raster(b,a,c);
-        else raster(a,b,c);
-      }
+      for(const root of roots)root?.traverseVisible(o=>{
+        // Ear plates can be removed. Their shadow must never linger in a
+        // window. Their own material still receives light from the cavity.
+        for(let a=o;a&&a!==root;a=a.parent)if(a.userData.cover)return;
+        fill(o);
+      });
+      const volume=new T.DataTexture3D(map,w,h,d);
+      volume.format=T.RedFormat;
+      volume.magFilter=T.LinearFilter;volume.minFilter=T.LinearMipmapLinearFilter;
+      volume.generateMipmaps=volume.needsUpdate=true;
+      return volume;
     }
-    // The removable chest and moving arms receive this occlusion but must
-    // never leave a stationary obstruction in the volume.
-    const roots=['frame','head','shelf','neck','waist','wiring','electronics'];
-    for(const name of roots)exterior[name]?.traverseVisible(fill);
-    const volume=new T.DataTexture3D(map,w,h,d);
-    volume.format=T.RedFormat;
-    volume.magFilter=T.LinearFilter;volume.minFilter=T.LinearMipmapLinearFilter;
-    volume.generateMipmaps=volume.needsUpdate=true;
+    const volume=bake(['frame','shelf','neck','waist','wiring','electronics'].map(k=>exterior[k]),cells,corner,step);
+    const shell=exterior.head;
+    const hood=bake([shell],headCells,headCorner,headStep);
+    if(!volume||!hood)return;
+    const worldToHome=new T.Matrix4(),home=shell.matrixWorld.clone();
+    const headScale=vec(1,1,1).divide(headCells.clone().multiplyScalar(headStep));
+    moveOcclusion=()=>{
+      shell.updateWorldMatrix(true,false);
+      worldToHome.copy(shell.matrixWorld).invert().premultiply(home);
+    };
     const shaderHeader=`
       uniform highp sampler3D occupancy;
-      uniform vec3 corner,voxelScale;
+      uniform vec3 corner,voxelScale,headCorner,headScale;
+      uniform highp sampler3D headOccupancy;
+      uniform mat4 worldToHome;
     `;
     const shaderAO=`
       vec3 N=inverseTransformDirection(normal,viewMatrix);
@@ -178,6 +197,31 @@ window.buildLighting=function buildLighting({T,renderer,scene,camera,robot,garag
       vec3 edge=min(vox,1.-vox);
       float within=smoothstep(0.,.05,min(edge.x,min(edge.y,edge.z)));
       float ao=clamp(1.09-.46*mask*within,.37,1.);
+      if(ws.y>1.45){
+        vec3 hc=(worldToHome*vec4(ws,1.)).xyz;
+        vec3 u=(hc-headCorner)*headScale;
+        vec3 border=min(u,1.-u);
+        float inHead=smoothstep(0.,.07,min(border.x,min(border.y,border.z)));
+        if(inHead>0.){
+          vec3 hn=(mat3(worldToHome)*N)*headScale;
+          float near=textureLod(headOccupancy,u+hn*.005,1.45).r;
+          float middle=textureLod(headOccupancy,u+hn*.013,2.67).r;
+          float broad=textureLod(headOccupancy,u+hn*.032,3.85).r;
+          float crowd=clamp(1.055-.69*(near+1.35*middle+2.73*broad),.24,1.);
+          // Suppress the reflected ceiling on buried faces. The openings
+          // at either ear still admit light at the two sides of the casting.
+          vec3 p=hc-vec3(0.,1.644,.044);
+          float inside=(1.-smoothstep(.049,.082,abs(p.x)))*
+               (1.-smoothstep(.054,.087,abs(p.z+.009)))*
+               smoothstep(-.043,-.012,p.y)*(1.-smoothstep(.117,.15,p.y));
+          float lumen=(1.-smoothstep(.045,.055,length(p.xz)))*
+               smoothstep(-.044,-.031,p.y)*(1.-smoothstep(.014,.030,p.y));
+          float shade=mix(1.,crowd*(1.-.46*max(inside,lumen)),inHead);
+          ao*=shade;
+          reflectedLight.directSpecular*=mix(1.,shade,.73);
+          reflectedLight.directDiffuse*=mix(1.,shade,.47);
+        }
+      }
       reflectedLight.indirectDiffuse*=ao;
       reflectedLight.indirectSpecular*=ao;
       reflectedLight.directDiffuse*=mix(1.,ao,.42);
@@ -187,6 +231,10 @@ window.buildLighting=function buildLighting({T,renderer,scene,camera,robot,garag
     for(const m of finishes){
       m.onBeforeCompile=s=>{
         s.uniforms.occupancy={value:volume};
+        s.uniforms.headOccupancy={value:hood};
+        s.uniforms.headCorner={value:headCorner};
+        s.uniforms.headScale={value:headScale};
+        s.uniforms.worldToHome={value:worldToHome};
         s.uniforms.corner={value:corner};
         s.uniforms.voxelScale={value:invSize};
         s.fragmentShader=shaderHeader+s.fragmentShader.replace('#include <aomap_fragment>',shaderAO);
@@ -194,7 +242,7 @@ window.buildLighting=function buildLighting({T,renderer,scene,camera,robot,garag
     }
   }
   ambientVolume();
-  window.ProfessorHead.finishLighting?.(exterior.head);
+  window.ProfessorHead.finishLighting?.(robot);
   // Shade the wall below the ceiling rack and preserve the lighter center
   // wash from the adjacent task lights.
   const smooth=x=>{
@@ -298,6 +346,7 @@ window.buildLighting=function buildLighting({T,renderer,scene,camera,robot,garag
   let inspect=false;
   const inspectionDirection=vec(-.62,.72,1);
   function update(cam=camera){
+    moveOcclusion();
     if(!inspect)return;
     rim.position.copy(inspectionDirection).applyQuaternion(cam.quaternion);
   }

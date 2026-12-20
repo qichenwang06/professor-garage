@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#172322">
-<meta name="description" content="Explore the Professor in a 3D workshop. Run a joint demonstration, inspect the shoulder mechanism and compare ten matched views of the TSJ robot.">
+<meta name="description" content="Explore the Professor in a 3D workshop. Run a joint demonstration, inspect the neck linkage and compare 32 matched views of the TSJ robot.">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>The Professor · TSJ Workshop</title>
-<link rel="stylesheet" href="assets/workshop.css?v=5.1">
-<link rel="stylesheet" href="assets/match.css?v=5.1">
+<link rel="stylesheet" href="assets/workshop.css?v=6.0">
+<link rel="stylesheet" href="assets/match.css?v=6.0">
 <link rel="icon" href="assets/mark.svg">
 <link rel="canonical" href="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:title" content="The Professor · TSJ Workshop">
@@ -18,12 +18,12 @@
 <meta property="og:image" content="https://qichenwang06.github.io/professor-garage/previews/Workshop.jpg">
 <meta property="og:image:alt" content="The gold and teal robot in a 3D model of the workshop">
 <script src="assets/boot.js"></script>
-<link rel="stylesheet" href="assets/head-tools.css?v=5.1">
+<link rel="stylesheet" href="assets/head-tools.css?v=6.0">
 </head>
 <body>
 <main id="stage" aria-label="Three-dimensional garage and Professor robot">
   <div id="loading"><img src="assets/mark.svg" alt="" width="58"><span id="opening" role="status">Opening the workshop…</span>
-  <div id="alternatives" hidden><a href="docs/photo-match.html#A032/full">Browse the ten renders ↗</a><a href="docs/field-notes.html">Read the field notes ↗</a><a href="./">Reload workshop</a></div>
+  <div id="alternatives" hidden><a href="docs/head-review.html">Browse head views ↗</a><a href="docs/photo-match.html#A032/full">See the original ten ↗</a><a href="docs/field-notes.html">Read the field notes ↗</a><a href="./">Reload workshop</a></div>
   <noscript>Enable JavaScript for the live workshop, or <a href="docs/field-notes.html">see the illustrated guide</a>.</noscript></div>
 </main>
 <div id="hud">
@@ -33,7 +33,7 @@
   </header>
   <div id="tools" class="glass">
    <button type="button" id="actuators" title="Highlight all 19 actuators · A" aria-label="Highlight all actuators" aria-pressed="false" aria-controls="tracePanel"><i data-icon="motor"></i><span>Actuators</span></button>
-   <button type="button" id="photo" aria-label="Photo match" title="Compare two models at ten matched camera positions · P"><i data-icon="pair"></i><span>Photo match</span></button>
+   <button type="button" id="photo" aria-label="Photo match" title="Compare two models at 32 matched camera positions · P"><i data-icon="pair"></i><span>Photo match</span></button>
    <button type="button" id="lighting" aria-label="Inspection lighting" title="Inspection lighting · L" aria-pressed="false"><i data-icon="sun"></i><span>Lighting</span></button>
    <button type="button" id="cut" aria-label="Cutaway" aria-pressed="false" title="Show the drive train · C"><i data-icon="layers"></i><span>Cutaway</span></button>
    <button type="button" id="focus" aria-label="Hide controls" title="Hide controls · H"><i data-icon="expand"></i></button>
@@ -64,7 +64,20 @@
       <div id="headModes" role="group" aria-label="Head control mode"><button id="poseMode" aria-pressed="true">Head pose</button><button id="servoMode" aria-pressed="false">Individual servos</button></div>
       <div id="headRanges"></div>
       <div id="headValues" aria-label="Linked angles"></div>
-      <div class="headViews"><button id="seeFace"><i data-icon="camera"></i>Face</button><button id="seeLinks"><i data-icon="layers"></i>Inside head</button></div>
+      <div class="headViews" role="group" aria-label="Head views">
+        <button id="seeFace" title="Front of head">Face</button>
+        <button id="seeEar" title="Look through the open ear">Open ear</button>
+        <button id="seeNeck" title="Look up into the neck from behind">Neck</button>
+        <button id="seeLinks" title="See the whole linkage through the shell">Linkage</button>
+      </div>
+      <label class="earRow" for="earCovers">Ear covers
+        <select id="earCovers" aria-label="Ear covers">
+          <option value="both">Both fitted</option>
+          <option value="Right">Left removed</option>
+          <option value="Left">Right removed</option>
+          <option value="neither">Both removed</option>
+        </select>
+      </label>
       <div id="headStatus" role="status">Estimated travel and direction · simulation only</div>
     </div>
     <div class="footer"><button id="zero" title="Reset all drives without moving the camera"><i data-icon="reset"></i>Reset pose</button><button id="info" title="Sources and controls"><i data-icon="info"></i>Guide</button></div>
@@ -145,7 +158,7 @@
     <h2 id="pTitle"></h2>
     <p id="pExplanation"></p>
     <dl id="pMetrics"></dl>
-    <p>Offsets use the full-resolution photo. Framing points helped set the camera. Face points helped set head orientation. Gold dots always mark photo coordinates, including on earlier renders. Physical dimensions remain estimates.</p>
+    <p>Offsets use the reference size listed above. The gold dots mark positions in the photo or video frame, even on earlier renders. The green dots mark the model. These points helped fit the view. Physical dimensions remain estimates.</p>
     <p id="pPrivacy"></p>
     <a id="pReadout" href="docs/photo-match.html" target="_blank" rel="noopener">See the before and after measurements ↗</a>
   </aside>
@@ -156,26 +169,26 @@
  <h2>Explore the Professor</h2>
  <p>Drag to orbit, scroll or pinch to zoom, and right-drag to pan. Click a component for its function and source. Left and right follow the robot’s viewpoint.</p>
  <p>Drag a slider to pose the arm. Use the small play buttons to isolate a drive. The shoulder plate carries two independent pinion motors. Equal inputs twist the arm and opposing inputs tilt the yoke.</p>
- <p>Choose <strong>Head</strong> and play a nod. <strong>Inside head</strong> opens the shell. Switch between <strong>Head pose</strong> and <strong>Individual servos</strong> at any time. The two rods stay attached to the shared hub. A and B identify physical positions. Controller channels are unknown.</p>
+ <p>Choose <strong>Head</strong> and play a nod. <strong>Open ear</strong> removes a cover. Use <strong>Ear covers</strong> to switch sides. <strong>Neck</strong> looks up from behind. <strong>Linkage</strong> exposes both rods. Switch between <strong>Head pose</strong> and <strong>Individual servos</strong> at any time. The two rods stay attached to the shared hub. A and B identify physical positions. Controller channels are unknown.</p>
  <p><strong>Actuators</strong> reveals 19 modeled positions. Pick a motor in the model or list. Gold marks the motor, turquoise marks the drive path, and pale blue marks parts carried along. The four waist routes and the lower neck transmission are inferred.</p>
  <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist stays fixed. The jaw and eyes move with the head.</p>
- <p>Choose <strong>Photo match</strong> to compare the earlier and revised models at ten camera positions. In Wipe mode, drag the divider across the jaw or the shoulder gears.</p>
+ <p>Choose <strong>Photo match</strong> to compare 10 workshop views and 22 head and neck views. Select a photo or video frame under <strong>Head and neck</strong>. Drag the Wipe divider or choose Overlay. The public view uses the previous model until you open the matching local JPEG.</p>
  <div class="shortcuts"><kbd>A</kbd> Actuators <kbd>P</kbd> Photo match <kbd>Space</kbd> Pause <kbd>C</kbd> Cutaway <kbd>L</kbd> Lighting <kbd>R</kbd> Home <kbd>H</kbd> Hide controls</div>
  <a href="docs/field-notes.html" target="_blank" rel="noopener">Illustrated guide and measurements ↗</a>
 </dialog>
 <script src="assets/three.min.js"></script><script src="assets/OrbitControls.js"></script>
-<script src="assets/parts.js?v=5.1"></script>
-<script src="assets/professor-head-data.js"></script><script src="assets/professor-head.js"></script>
+<script src="assets/parts.js?v=6.0"></script>
+<script src="assets/professor-head-data.js?v=6.0"></script><script src="assets/professor-head.js?v=6.0"></script>
 <script src="assets/professor-torso.js"></script>
 <script src="assets/professor-cad-data.js"></script><script src="assets/professor-cad.js"></script>
 <script src="assets/professor-rig.js"></script><script src="assets/gesture.js"></script>
-<script src="assets/actuators.js?v=5.1"></script>
-<script src="assets/head-motion.js?v=5.1"></script><script src="assets/head-interior.js?v=5.1"></script>
-<script src="assets/exterior.js?v=5.1"></script><script src="assets/garage.js"></script>
-<script src="assets/lighting.js"></script>
-<script src="assets/clearance.js?v=5.1"></script><script src="assets/inspect.js?v=5.1"></script>
-<script src="assets/icons.js?v=5.1"></script><script src="assets/director.js?v=5.1"></script>
-<script src="assets/batches.js?v=5.1"></script><script src="assets/movement.js?v=5.1"></script><script src="assets/photo-index.js"></script><script src="assets/match.js?v=5.1"></script>
-<script src="assets/head-tools.js?v=5.1"></script>
-<script src="assets/workshop.js?v=5.1"></script>
+<script src="assets/actuators.js?v=6.0"></script>
+<script src="assets/head-motion.js?v=6.0"></script><script src="assets/head-interior.js?v=6.0"></script>
+<script src="assets/exterior.js?v=6.0"></script><script src="assets/garage.js"></script>
+<script src="assets/lighting.js?v=6.0"></script>
+<script src="assets/clearance.js?v=6.0"></script><script src="assets/inspect.js?v=6.0"></script>
+<script src="assets/icons.js?v=6.0"></script><script src="assets/director.js?v=6.0"></script>
+<script src="assets/batches.js?v=6.0"></script><script src="assets/movement.js?v=6.0"></script><script src="assets/photo-index.js"></script><script src="assets/service-views.js?v=6.0"></script><script src="assets/match.js?v=6.0"></script>
+<script src="assets/head-tools.js?v=6.0"></script>
+<script src="assets/workshop.js?v=6.0"></script>
 </body></html>

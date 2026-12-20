@@ -23,10 +23,11 @@ window.recallPhotoAssembly = function(arms,id) {
 window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,controls,lighting,garage,
                                    inspection,cut,getCut,view,redraw,shadow,lightOn,mobile,restoreLayout}) {
  const $=id=>document.getElementById(id), box=$('photoStudio'), display=$('pDisplay'),
-    frame=$('pFrames'),screen=$('pScreen'),source=$('pImage'),events=$('pEvents'),photos=window.ProfessorPhotos,
-    ids=Object.keys(photos), list=$('pViews'), mix=$('pMix'), picker=$('pReference'),prior=new Map();
+    frame=$('pFrames'),screen=$('pScreen'),source=$('pImage'),events=$('pEvents'),photos={...window.ProfessorPhotos,...window.ProfessorHeadViews},
+    archive=Object.keys(window.ProfessorPhotos),service=Object.keys(window.ProfessorHeadViews),
+    ids=[...archive,...service], list=$('pViews'), mix=$('pMix'), picker=$('pReference'),prior=new Map();
  const localFiles=new Map(),first='A032';
- // Earlier renders ship with the site. A selected JPEG stays in memory in this tab.
+ // Selected photos are local blob URLs.
  const clamp=(v,a,b)=>Math.min(Math.max(v,a),b),push=(b,on)=>b.setAttribute('aria-pressed',String(on));
  const camera=new T.PerspectiveCamera(42,1,.003,25);
  const orbit=new T.OrbitControls(camera,events);
@@ -37,7 +38,11 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  let last={bw:1,bh:1,sw:1,sh:1,mw:1,mh:1},origin=0,closeAfter=null;
  const tips=new Map(), mixState={wipe:50,fade:46};
  const modeButtons=Array.from(box.querySelectorAll('button[data-mode]'));
- for(const [code,v] of Object.entries(photos))list.add(new Option(code+'  ·  '+v.name,code));
+ for(const [name,codes] of [['Workshop photos',archive],['Head and neck',service]]){
+   const group=document.createElement('optgroup');group.label=name;
+   for(const code of codes)group.appendChild(new Option(code+'  ·  '+photos[code].name,code));
+   if(codes.length)list.appendChild(group);
+ }
  function settings(){
    const v=photos[id];camera.up.fromArray(v.up);camera.position.fromArray(v.position);
    camera.fov=v.fov;camera.zoom=1;camera.clearViewOffset();camera.aspect=v.aspect[0]/v.aspect[1];
@@ -46,6 +51,19 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  }
  function syncFrame(){
    const v=photos[id],g=exterior.head;
+   const ears=v.ears||'both';
+   for(const cover of g.children)if(cover.userData.cover)
+     cover.visible=ears==='both'||cover.userData.cover===ears.toLowerCase();
+   camera.near=v.service ? .002 : .003;
+   camera.updateProjectionMatrix();
+   lighting.setInspection(!!v.service);
+   if(v.service){
+     window.recallPhotoAssembly(arms,id);
+     exterior.matchPose?.(null,id);
+     exterior.linkage.preview(v.pose);
+     scene.updateMatrixWorld(true);shadow();redraw();return;
+   }
+   exterior.linkage.moving.visible=false;
    if(!prior.has(g))prior.set(g,[g.position.clone(),g.quaternion.clone()]);
    const [pos,q]=prior.get(g);
    g.position.copy(pos);g.quaternion.copy(q);
@@ -117,7 +135,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
    const old=renderer.getSize(new T.Vector2());
    if(old.x!==bw||old.y!==bh)renderer.setSize(bw,bh,false);
    $('pScale').textContent=Math.round(zoom*100)+'%';$('pMinus').disabled=zoom<=1.0001;$('pPlus').disabled=zoom>=7.999;
-   $('pHead').hidden=!photos[id].head;$('pChest').textContent=id==='A025'?'Gears':'Chest';
+   $('pHead').hidden=!photos[id].head;$('pChest').textContent=photos[id].service?'Detail':id==='A025'?'Gears':'Chest';
    for (const key of ['Fit','Head','Chest']) push($('p'+key),preset===key);
    blend();renderMarks();redraw();
  }
@@ -146,14 +164,14 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  function tip(msg){
    const missing=wanted==='original'&&actual==='prior';
    let t=mode==='orbit'?'Drag to orbit. Scroll to zoom. Choose Pair to compare again.':
-         guide?(actual==='prior'?'Gold marks the photo positions on the earlier render. Green marks the new model.':'Gold marks the photograph. Green marks the 3D projection.'):
-         missing?'Showing the earlier model. No local photo for this view.':
+         guide?(actual==='prior'?'Gold marks the measured image points, including on the earlier render. Green marks the new model.':'Gold marks the photograph. Green marks the 3D projection.'):
+         missing?(photos[id].service?'The earlier view is V5. Open a local review JPEG to compare the real robot.':'Showing the earlier model. Open the original JPEGs to compare photos.'):
          zoom>1.001?'Drag to pan both views. Scroll to zoom.':'Scroll to zoom both views. Use ← and → to change views.';
    $('pHint').textContent=msg||t;
    $('pBlend').hidden=!!msg||!['wipe','fade'].includes(mode);
    $('pHint').hidden=!$('pBlend').hidden;
    $('pBlendName').textContent=mode==='wipe'?'Divider':'Model opacity';
-   $('pLeftLabel').textContent=ready?(actual==='original'?'Local photo '+id:'Earlier model'):'Opening…';
+   $('pLeftLabel').textContent=ready?(actual==='original'?(photos[id].service&&id.includes('-')?'Frame ':'Photo ')+id:(photos[id].service?'Earlier model · V5':'Earlier model')):'Opening…';
    $('pLeftLabel').hidden=mode==='orbit';
    $('pRightLabel').textContent=mode==='orbit'?'Free orbit':'Live 3D';
    $('pPhoto').hidden=mode==='orbit';$('pPhoto').setAttribute('aria-hidden',String(mode==='orbit'))
@@ -173,11 +191,16 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  function details(on){
     $('pNotes').hidden=!on;$('pInfo').setAttribute('aria-expanded',String(on));
     if(!on)return;
-    const v=photos[id];$('pCode').textContent='P10-'+id+'   /   '+v.side;
+    const v=photos[id];$('pCode').textContent=(v.service?'':'P10-')+id+'   /   '+v.side;
     $('pTitle').textContent=v.name;$('pExplanation').textContent=v.notes;
     const lines=[['Image',v.aspect.join(' × ')+' px'],['Camera XYZ',v.position.map(x=>x.toFixed(2)).join(', ')+' m'],
        ['Vertical field of view',v.fov.toFixed(1)+'°'],['Framing landmarks',v.picks.length],
        ['Median offset',v.median.toFixed(1)+' px · '+(100*v.median/Math.max(...v.aspect)).toFixed(2)+'% of long edge']];
+    if(v.service){
+      lines[0][0]=id.includes('-')?'Frame':'Photo';
+      lines.push(['Turn, nod, tilt',[v.pose.turn,v.pose.nod,v.pose.tilt].map(a=>Number(a.toFixed(1))+'°').join(' / ')],
+        ['Covers',({both:'Both fitted',Right:'Left off',Left:'Right off',neither:'Both removed'})[v.ears]]);
+    }
     if(v.headPicks?.length)lines.push(['Head landmarks',v.headPicks.length],
         ['Head median',v.headMedian.toFixed(1)+' px · '+(100*v.headMedian/Math.max(...v.aspect)).toFixed(2)+'% of long edge']);
     $('pMetrics').replaceChildren();
@@ -185,15 +208,18 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
        const t=document.createElement('dt'),d=document.createElement('dd');
        t.textContent=name;d.textContent=value;$('pMetrics').append(t,d)
     }
-    $('pPrivacy').textContent='The default reference is an earlier render. Open photos accepts matching workshop JPEGs for this tab only.';
-    $('pReadout').href='docs/photo-match.html#'+id;
+    $('pReadout').href=v.service?'docs/head-review.html#v'+id:'docs/photo-match.html#'+id;
+    $('pPrivacy').textContent='The default reference is an earlier render. A local JPEG stays in this tab. Choose a matching '+v.aspect.join(' × ')+' image named '+id+'.jpg.';
  }
+ async function localURL(code){return localFiles.get(code)||null}
  async function refreshImage(){
     const seq=++imgRequest,key=id,v=photos[id],latest=()=>seq===imgRequest&&active;
     ready=false;source.style.opacity=0;tip();
-    const file=localFiles.get(key);
+    const file=await localURL(key).catch(()=>null);
     if(!latest())return;
     const choice=picker.options[0];choice.disabled=!file;
+    choice.textContent=v.service&&key.includes('-')?'Video frame':'Original photo';
+    picker.options[1].textContent=v.service?'Earlier model · V5':'Earlier model';
     const load=url=>new Promise(resolve=>{
       const img=new Image();
       img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=url
@@ -205,8 +231,8 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
     if(!im){original=false;im=await load('previews/previous/'+key+'.webp')}
     if(!latest())return;
     actual=original?'original':'prior';picker.value=actual;
-    if(!im){$('pLeftLabel').textContent='Unavailable';tip('The earlier render could not load. Check the connection and retry.');return}
-    source.src=im.src;source.alt=v.name+(original?' · local reference photo':' · earlier 3D reconstruction');
+    if(!im){tip('Reference unavailable. Choose the original '+key+' JPEG.');return}
+    source.src=im.src;source.alt=v.name+(original?(v.service&&id.includes('-')?' · workshop video frame':' · workshop photograph'):' · earlier 3D reconstruction');
     source.style.opacity=1;ready=true;tip()
  }
  function setView(code){
@@ -217,18 +243,23 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
    refreshImage();resize();details(!$('pNotes').hidden);tip();
    try{history.replaceState(null,'','#match/'+id)}catch{}
  }
- function step(dir){setView(ids[(ids.indexOf(id)+ids.length+dir)%ids.length])}
- function enter(code=lastPhoto){
+ // Cycle within a series so the last still rejoins the first.
+ function step(dir){
+   const series=photos[id].service?service:archive;
+   setView(series[(series.indexOf(id)+dir+series.length)%series.length])
+ }
+ function enter(code=service.length&&['Ear','Neck','Linkage'].includes(view())?(view()==='Neck'?'5316':'5318'):lastPhoto){
     if(active){setView(code);return}
     closeAfter=document.activeElement;
     restoreHash=location.hash.startsWith('#match/')?'':location.hash;
-    restore={mobile:mobile.matches,cut:getCut(),qs:Object.values(arms).map(a=>a.q.slice()),enabled:controls.enabled};
+    restore={covers:exterior.head.children.filter(o=>o.userData.cover).map(o=>[o,o.visible]),mobile:mobile.matches,cut:getCut(),qs:Object.values(arms).map(a=>a.q.slice()),enabled:controls.enabled};
     controls.enabled=false;inspection.clear();cut(false);
     // The survey views are independent historical compositions. Suppress
     // the working linkage and use its neutral shell frame for the survey.
     if(exterior.linkage){
       exterior.linkage.moving.visible=false;
       const {pos,rot}=exterior.linkage.transforms(window.ProfessorMotion.home);
+      prior.set(exterior.head,[pos.clone(),rot.clone()]);
       exterior.head.position.copy(pos);exterior.head.quaternion.copy(rot);
     }
     studyLight=lightOn();if(studyLight)lighting.setInspection(false);
@@ -240,13 +271,14 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  function leave(){
     if(!active)return;
     for(const [g,[p,q]] of prior){g.position.copy(p);g.quaternion.copy(q)}
-    prior.clear();exterior.linkage?.restore();window.recallPhotoAssembly(arms,null);exterior.matchPose?.(null,null);
+    for(const [o,on] of restore.covers)o.visible=on;
+    prior.clear();window.recallPhotoAssembly(arms,null);exterior.matchPose?.(null,null);exterior.linkage?.restore();
     active=false;imgRequest++;tips.clear();details(false);box.hidden=true;orbit.enabled=false;
     $('stage').inert=false;$('hud').inert=false;document.body.classList.remove('matching');
     stage.prepend(canvas);source.removeAttribute('src');
     Object.values(arms).forEach((a,i)=>{a.q=restore.qs[i];applyArm(a)});
     cut(restore.cut,view());controls.enabled=restore.enabled;
-    if(studyLight)lighting.setInspection(true);
+    lighting.setInspection(studyLight);
     restoreLayout(restore.mobile);shadow();redraw();
     try{history.replaceState(null,'',location.pathname+location.search+restoreHash)}catch{}
     (closeAfter?.closest?.('#hud')?closeAfter:$('photo')).focus({preventScroll:true})
@@ -283,7 +315,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  $('pFiles').onchange=async e=>{
     const files=[...e.target.files];e.target.value='';let added=0,which;
     for(const file of files){
-      const code=file.name.match(/(?:^|[^a-z0-9])(A\d{3})(?![0-9])/i)?.[1].toUpperCase();
+      const code=file.name.match(/(?:^|[^a-z0-9])(A\d{3}|53\d{2}(?:-\d{4})?)(?![0-9])/i)?.[1].toUpperCase();
       const key=ids.find(k=>k===code);
       if(!key||!/\.(jpe?g)$/i.test(file.name)||file.type!=='image/jpeg'||file.size>40000000)continue;
       const probe=new Image(), url=URL.createObjectURL(file);
@@ -296,7 +328,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
       localFiles.set(key,url);which=key;added++;
     }
     if(!active)return;
-    if(!added){tip('Choose a full-size workshop JPEG with its view code in the name, such as A032.jpg.');return}
+    if(!added){tip('Choose a matching JPEG named for the view, such as '+id+'.jpg.');return}
     wanted='original';setView(localFiles.has(id)?id:which)
  };
  $('pPlus').onclick=()=>zoomBy(1.35);$('pMinus').onclick=()=>zoomBy(1/1.35);

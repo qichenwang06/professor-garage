@@ -4,6 +4,12 @@
 
 [![The gold and teal Professor robot beside the workshop bench, rendered in 3D](previews/Workshop.jpg)](https://qichenwang06.github.io/professor-garage/)
 
+## Look inside the head
+
+[**Open the left ear**](https://qichenwang06.github.io/professor-garage/#Ear&drives) · [**Look up at the neck**](https://qichenwang06.github.io/professor-garage/#Neck&drives) · [**Compare 22 views**](https://qichenwang06.github.io/professor-garage/docs/head-review.html)
+
+Try [the rear shell](https://qichenwang06.github.io/professor-garage/#match/5316), [the exposed pivot](https://qichenwang06.github.io/professor-garage/#match/5318) and [the green neck sleeve](https://qichenwang06.github.io/professor-garage/#match/5330). Drag the **Wipe** divider to see how the geometry changed. Both models use the same fitted view, including camera roll and cover selection. In the main scene, **Ear covers** removes either housing or both.
+
 [**Open the moving head**](https://qichenwang06.github.io/professor-garage/#Linkage&head-a&drives) · [**Reveal all 19 actuators**](https://qichenwang06.github.io/professor-garage/#Front&actuators)
 
 Play **Nod** under **Head pose**. Switch to **Individual servos** to hold the angle, then move **Head A**. Its disc turns while B holds. The two silver rods keep the same length as the deck tips. On a phone, tap **Drives** to open the controls.
@@ -27,7 +33,7 @@ Select **Arm tour** to inspect both arms. Pause, drag to orbit and pinch to zoom
 
 The model follows workshop photographs, video and measurements. The gesture recreates visible poses. The open head was moved by hand. Both drive signs, the rod dimensions and the connection to the lower neck drive are estimates. Travel limits, hidden clearances and wiring are estimates for the simulation. The [comparison study](https://qichenwang06.github.io/professor-garage/docs/photo-match.html) measures visible alignment in image pixels.
 
-The website ships with renders, interactive meshes and camera data. The original photographs, recordings, scan and editable CAD assemblies are excluded. **Open photos** lets anyone who has a matching full-size workshop JPEG compare it in their browser. The viewer checks the view code and dimensions locally. It does not upload the image.
+The website ships with renders, interactive meshes and camera data. The original photographs, recordings, scan and editable CAD assemblies are excluded. **Open photos** can match a local JPEG to its view code and dimensions. Images stay in the browser tab.
 
 ## Run locally
 

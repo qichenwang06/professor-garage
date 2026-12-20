@@ -9,6 +9,24 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  const visible=$('actuators'),select=$('traceSelect'),box=$('tracePanel');
  const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
  const state={trace:false,id:'',page:'arm',mode:'pose',demo:null};
+ const earCovers=$('earCovers');
+ const housing=exterior.head.children.filter(o=>o.userData.cover);
+ const covered=new Set();
+ for(const root of housing)root.traverse(o=>{if(o.isMesh)covered.add(o)});
+ function fitted(m){
+    if(!covered.has(m))return true;
+    for(let p=m;p;p=p.parent)if(p.userData.cover)return p.visible;
+    return true;
+ }
+ function covers(value){
+   earCovers.value=value;
+   for(const root of housing)root.visible=value==='both'||value.toLowerCase()===root.userData.cover;
+   inspection.clear();redraw();
+ }
+ earCovers.onchange=()=>{
+   covers(earCovers.value);
+   if(director.current==='Ear'&&director.fixed&&earCovers.value!=='both')director.choose('Ear');
+ };
  const overlays=[],scenes=[],cache=new Map(),ray=new T.Raycaster(),ndc=new T.Vector2();
  ray.layers.enable(2);
  // A shallow key light on each pass preserves tooth profiles and screw heads
@@ -35,6 +53,8 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  function paint(){
    if(!state.trace)return;
    for(const {o,m} of overlays){
+     o.visible=fitted(m);
+     if(o.geometry!==m.geometry)o.geometry=m.geometry;
      o.matrix.copy(m.matrixWorld);o.matrixWorldNeedsUpdate=true;
      if(m.isInstancedMesh){o.instanceMatrix=m.instanceMatrix;o.count=m.count}
    }
@@ -196,19 +216,21 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
    if(!isHead)halt();
    if(reframe&&isHead){
      manager.stop();
-     if(director.current!=='Linkage')director.choose('Face');
+     if(!['Linkage','Ear','Neck'].includes(director.current))director.choose('Face');
    }
-   if(reframe&&!isHead&&['Linkage','Face'].includes(director.current))director.choose('Front');
+   if(reframe&&!isHead&&['Linkage','Face','Ear','Neck'].includes(director.current))director.choose('Front');
    $('panel').scrollTop=0;
    director.resize();sync();
  }
  $('tabHead').onclick=()=>show('head');$('tabArm').onclick=()=>show('arm');
  $('poseMode').onclick=()=>mode('pose');$('servoMode').onclick=()=>mode('drives');
+ $('seeEar').onclick=()=>director.choose('Ear');
+ $('seeNeck').onclick=()=>director.choose('Neck');
  $('seeFace').onclick=()=>director.choose('Face');
  $('seeLinks').onclick=()=>director.choose('Linkage');
  function reset(home=false){
    state.demo=null;h.reset();message(null);
-   if(home){trace(false);mode('pose');show('arm',false)}
+   if(home){covers('both');trace(false);mode('pose');show('arm',false)}
    sync();
  }
  $('zero').addEventListener('click',()=>reset());
@@ -216,6 +238,6 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  $('gesture').addEventListener('click',()=>halt());
  $('photo').addEventListener('click',()=>halt());
  mode('pose');
- return {state,trace,frame,paint,sync,halt,start,advance,show,mode,move,reset,get count(){return overlays.length}};
+ return {state,covers,get fitted(){return earCovers.value},trace,frame,paint,sync,halt,start,advance,show,mode,move,reset,get count(){return overlays.length}};
 };
 })(window);

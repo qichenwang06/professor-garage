@@ -1,5 +1,5 @@
 /* Professor's workshop head. New panel lofts and mechanical details derived
- * from the workshop’s P10-A024, A026, A032 and A036–A038 photographs. Dimensions
+ * from the workshop photos and View 5316–5331 service views. Dimensions
  * are fitted visual estimates. The panel solids and their provenance travel
  * with the CAD package. See docs/field-notes.html and JESSE-M-SHELLS-LICENSE.txt. */
 window.ProfessorHead=(function(){
@@ -10,7 +10,7 @@ window.ProfessorHead=(function(){
   const eyes=[0,.136,.167];
   function panel(T,name) {
     if(cache.has(name))return cache.get(name);
-    const data=window.ProfessorHeadData[name];
+    const data=window.ProfessorHeadData[name]||window.ProfessorService[name];
     const bytes=code=>Uint8Array.from(atob(code),c=>c.charCodeAt(0)).buffer;
     const words=new Uint16Array(bytes(data.data)),packed=new Int16Array(bytes(data.normals));
     const pos=new Float32Array(3*data.count),normal=new Float32Array(pos.length);
@@ -53,13 +53,16 @@ window.ProfessorHead=(function(){
       o.userData={part:name,section:head.name,source:photos};
       o.castShadow=o.receiveShadow=true;parent.add(o);return o;
     }
+    const alloy=finish('Cast graphite support',0x968f84,.65,.43,.93);
+    const lining=finish('Inner shell lining',0x615e60,.45,.52,.75);
     for(const [name,m] of [['Forehead and crown',gold],['Rear shell',warm],
       ['Upper faceplate',gold],['Lower jaw',gold],['Jaw gasket',dark],
-      ['Temple inlays',temple],['Brow inserts',darkGreen],['Inner head support',deep],['Chin return',warm]]){
+      ['Temple inlays',temple],['Brow inserts',darkGreen],['Inner arch lining',lining],['Chin return',alloy],
+      ['Socket lip',alloy],['Windowed pivot cup',alloy],['Rear landing',alloy],['Cheek bulkhead',lining],['Cavity roof',lining],['Left cheek return',alloy],['Right cheek return',alloy],['Left wire arch',lining],['Right wire arch',lining]]){
       mesh(head,panel(T,name),m,name);
     }
     // The fitted grille centers form a repeatable local datum for the static
-    // photo angles. The head pivots at the neck and has no simulated motor.
+    // photo angles. The shell and all its mounting faces share one moving frame.
     function assembly(label,x,y,z){
       const g=new T.Group();g.name=label;
       g.position.set(x*unit+eyes[0],y*unit+eyes[1],z*unit+eyes[2]);
@@ -85,9 +88,8 @@ window.ProfessorHead=(function(){
       const geo=new T.ExtrudeGeometry(shape,{depth:d*unit,bevelEnabled:bevel>0,bevelSize:bevel*unit,bevelThickness:bevel*unit,bevelSegments:2});
       const o=mesh(g,geo,material,label);o.position.z=z*unit;return o;
     }
-    // Head-side bearing cup. The neck itself belongs to the chassis.
-    const shoe=turned(head,'Head flange',[[30,0],[42.8,0],[45,.85],[45,5.25],[44,6.3],[38,6.3],[35,9],[30,9]],band);
-    shoe.rotation.x=-Math.PI/2;
+    // The underside is a through-bored casting. Ledges, windows and
+    // the two detachable cap tabs are shared with the physical CAD.
     for(const sign of [-1,1]){
       // Source side names are translated to anatomical sides by exterior.js.
       const side=sign<0?'Left':'Right';
@@ -128,9 +130,18 @@ window.ProfessorHead=(function(){
       wing('lower gold bracket',[[5,-42],[34,-17],[58,-21],[76,-37],[78,-41],[60,-42],[67,-87],[30,-85],[8,-62]],4.5,-8.7,gold,.7);
       wing('bracket inset',[[12,-41],[36,-22],[56,-24],[70,-36],[55,-37],[61,-82],[33,-81],[13,-59]],1.1,-4.1,deep,.32);
       wing('bracket enamel',[[15,-42],[37,-25],[54,-27],[64,-34],[52,-35],[57.8,-79],[34,-78],[16,-58]],.85,-3.06,temple,.25);
-      disk(ear,side+' recessed backing',61.2,-22,-3.5,deep);
-      disk(ear,side+' dark opening return',74.5,-22.7,-13.2,dark).position.y=11.8*unit;
-      disk(ear,side+' shaft spacer',47,-31.5,-22.7,band);
+      ear.userData.cover=sign>0?'left':'right';
+      disk(ear,side+' recessed backing',61.2,-10.5,-5.6,alloy);
+      disk(ear,side+' dark opening return',60.6,-5.6,-4.2,dark);
+      disk(ear,side+' shaft spacer',32.9,-4.2,3.1,band);
+      const foot=mesh(ear,panel(T,'Cap foot'),alloy,side+' cap foot');
+      foot.position.set(sign*43.71*.001,-.025586,-.025041);
+      for(const z of [34.71,52.71]){
+        const screw=disk(ear,side+' tab screw',2.78,0,2.05,chrome,32);
+        screw.rotation.x=Math.PI/2;screw.position.set(sign*z*.001,-.03273,-.025041);
+        const socket=disk(ear,side+' tab recess',1.28,0,.15,dark,6);
+        socket.rotation.x=Math.PI/2;socket.position.set(sign*z*.001,-.03397,-.025041);
+      }
       turned(ear,side+' gold ear base',[
         [34,-7],[59,-7],[61.4,-5],[61.85,-4.2],[61.85,-1.3],[61.24,-.4],
         [60.65,0],[58.1,0],[57.4,-.30],[54.2,-.30],[53.1,-.71],[47.5,-.8],[46,0],[34,0]
@@ -154,7 +165,7 @@ window.ProfessorHead=(function(){
       bead(ear,side+' ear boss rolled rim',7.08,19.69,.53,hub);
       disk(ear,side+' ear boss crown',5.84,19.35,20.45,gold);
       if(sign<0){
-        wing('upper locating tab',[[-5,45],[4,45],[7,70],[-3,70]],3.8,6.5,band,.5);
+        wing('upper locating tab',[[-5,45],[4,45],[6,59.9],[-3,59.9]],3.8,6.5,band,.5);
       }
     }
     return head;
@@ -166,10 +177,21 @@ window.ProfessorHead=(function(){
     const T=window.THREE;
     if(!T?.DataTexture||!head)return;
     const settings={
+      'Cast graphite support':[0x84796b,.71,.43,.84,3.35],
+      'Deep green window frame':[0x669888,.885,.154,1.31,2.44],
+      'Glazed green neck shroud':[0x183d33,.71,.36,.74,3.03],
+      'Deck casting':[0x7b736a,.65,.47,.89,2.95],
+      'Worn gilt relief':[0xe8bb6e,.82,.29,1.26,2.27],
+      'Stamped metal':[0xdcae60,.825,.33,1.22,2.65],
+      'Brushed aluminium':[0xc0c1c0,.69,.295,1.18,1.16],
+      'Hard black anodizing':[0x25252b,.44,.42,.94,1.35],
+      'Braided cord':[0x26252a,.055,.73,.71,2.5],
+      'Ribbed nylon':[0x19191a,.06,.90,.70,1.68],
+      'Inner shell lining':[0x474444,.55,.55,.6,3.12],
       'Gold face':[0xedd490,.975,.107,1.34,1.0],
       'Brushed gold return':[0xe3c886,.966,.142,1.22,.86],
       'Gold ear medallion':[0xecd396,.955,.16,1.22,1.05],
-      'Metallic green temple':[0x5a9984,.89,.127,1.11,1.16],
+      'Metallic green temple':[0x71aa8a,.869,.151,1.28,1.41],
       'Dark green brow insert':[0x657361,.73,.151,1.07,1.16],
       'Green plated ear ring':[0x639787,.90,.136,1.29,1.18],
       'Anodized green eyepiece':[0x435d59,.75,.219,1.08,1.06],
@@ -197,9 +219,10 @@ window.ProfessorHead=(function(){
       m.color.setHex(hex).convertSRGBToLinear();
       m.metalness=metal;m.roughness=roughness;m.envMapIntensity=gain;
       const goldFinish=['Gold face','Brushed gold return','Gold ear medallion'].includes(m.name);
+      const textile=m.name==='Braided cord'||m.name==='Ribbed nylon';
       const base=goldFinish?null:m.onBeforeCompile;
       const key=m.customProgramCacheKey();
-      m.customProgramCacheKey=()=>key+'|Professor finish 1';
+      m.customProgramCacheKey=()=>key+'|Professor finish 2'+(textile?' webbing':'');
       m.onBeforeCompile=(program,renderer)=>{
         if(base)base.call(m,program,renderer);
         program.uniforms.panelFinish={value:texture};
@@ -222,6 +245,13 @@ window.ProfessorHead=(function(){
             vec4 grainB=panelNoise(vPanelPoint*7.08,weights);
             vec4 waviness=panelNoise(vPanelPoint*1.43,weights);
             vec3 shift=panelGrain*(.031*grain.xyz+.021*grainB.xyz+.014*waviness.xyz);
+            ${textile?`
+            vec3 thread=fract(1210.*vPanelPoint);
+            float detail=clamp(1.-1270.*length(fwidth(vPanelPoint)),0.,1.);
+            float ridge=sin(6.283185*dot(thread,weights.yzx));
+            diffuseColor.rgb*=1.+detail*.33*ridge;
+            shift+=vec3(-.09,.13,-.04)*detail*ridge;
+            `:''}
             normal=normalize(normal+mat3(viewMatrix)*shift);
             roughnessFactor=clamp(roughnessFactor+panelGrain*(.043*grain.w+.026*grainB.w),.067,.88);
             diffuseColor.rgb*=1.+panelGrain*(.058*grainB.w+.095*waviness.w);
@@ -229,5 +259,5 @@ window.ProfessorHead=(function(){
       };
     });
   }
-  return Object.freeze({build,finishLighting});
+  return Object.freeze({build,finishLighting,panel});
 })();

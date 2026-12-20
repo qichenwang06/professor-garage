@@ -12,8 +12,12 @@
 #headValues div{display:grid;gap:5px;place-items:center;color:#b8cdca;font-size:11px}
 #headValues div+div{border-left:1px solid var(--line)}
 #headValues output{color:var(--aqua);font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace}
-.headViews{display:flex;gap:7px}
-.headViews button{flex:auto;background:#e6fffd10;border:1px solid var(--line);font-size:12px;gap:6px;padding:9px 5px}
+.headViews{display:flex;gap:4px}
+.earRow{display:flex;justify-content:space-between;align-items:center;color:#d5e5e2;font-size:12px;margin:8px 0 0;gap:10px}
+#earCovers{padding:6px 10px;min-height:32px;width:62%;font-weight:560;font-size:12px;color:#ffe1a3;background:#162827;border:1px solid #91aba54d;border-radius:8px;cursor:pointer;appearance:auto;color-scheme:dark}
+.headViews button.now{color:var(--gold);border-color:#d6b47573;background:#d6b47515}
+@media(max-width:600px){.earRow{margin-top:4px}#earCovers{padding:4px 7px;min-height:29px}}
+.headViews button{flex:auto;background:#e6fffd10;border:1px solid var(--line);font-size:12px;white-space:nowrap;padding:9px 2px}
 .headViews svg{width:16px;height:16px;color:var(--gold)}
 #headStatus{font-size:12px;line-height:1.45;margin:12px 0;color:#bdc9c7}
 #headStatus.blocked{color:#ffd697}
@@ -49,7 +53,7 @@
  #tracePanel{top:120px;right:var(--pad);width:230px;z-index:3}
  #tools button{padding:0}
  #traceText{font-size:11px}
- #extraViews{max-height:calc(100dvh - 110px);overflow:auto}
+ #extraViews{max-height:calc(100dvh - 124px);overflow:auto;overscroll-behavior:contain}
 }
 @media(max-width:600px){
  #mast p{font-size:8px;letter-spacing:.15em}
@@ -135,3 +139,11 @@
  body.tracing:not(.collapsed) #panel{top:137px;max-height:calc(100% - 216px);width:calc(100% - 28px)}
 }
 body.focus #tracePanel,body.matching #tracePanel{display:none}
+/* Keep all side and service views reachable above the landscape viewport edge. */
+@media(max-height:430px) and (min-width:410px){
+ #extraViews{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-height:430px) and (max-width:409px){
+ #extraViews{grid-template-columns:repeat(3,1fr)}
+ #extraViews button{height:27px}
+}
