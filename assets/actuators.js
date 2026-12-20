@@ -38,8 +38,8 @@ host.mapProfessorDrives=function(exterior){
        [h.core,h.harness,exterior.head,opposite.body,opposite.disc], 'Linkage','Estimated');
    }
    add('neck','Neck turn','Head & neck',
-     'The center coupling turns the spindle and carries the whole head. The hidden transmission is estimated at 1:1.',
-     [h.lowerDrive],collect([h.shaft,h.yaw],[h.cross]),[h.cross,exterior.head],'Chest','Inferred');
+     'The REEFS 1100 SMART turns the lower hub, shaft and collar. The case leans with the drum. Transfer to the upper spindle is estimated at 1:1. The shoulder axle stays separate.',
+     [h.lowerDrive],collect([h.shaft,h.yaw],[h.cross]),[h.cross,exterior.head],'NeckDrive','Inferred');
  }
  for(const [name,a] of Object.entries(arms)){
    const prefix=name+'-',area=name==='left'?'Left arm':'Right arm';

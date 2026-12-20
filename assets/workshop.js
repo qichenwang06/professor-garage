@@ -53,8 +53,10 @@
  const director=createDirector({camera,controls,stage,arms,changeCutaway:cut,redraw,side:()=>manager?.side||'left',
    earSide:()=>headTools?.fitted==='Left'?'right':'left',
    viewChanged:name=>{
+     exterior.matchPose?.(null,name);
+     headTools?.viewChanged(name);
      if(name==='Ear'&&headTools?.fitted==='both')headTools.covers('Right');
-     if((name==='Ear'||name==='Neck')&&headTools?.state.page==='arm')headTools.show('head',false);
+     if(['Ear','Neck','NeckDrive','Bracket','Axle'].includes(name)&&headTools?.state.page==='arm')headTools.show('head',false);
    }});
  manager=createMovement({arms,redraw,choose:director.choose,sideChanged:director.sideChange,notify,clearance});
  inspection=window.createInspector({T,canvas,camera,robot,arms,exterior,manager,redraw,notify,controls});
@@ -144,7 +146,7 @@
    const name=fields[0],requested=fields.find(k=>exterior.actuators.byId.has(k));
    if(name.startsWith('match/')){
      const code=name.slice(6);
-     if(Object.hasOwn(window.ProfessorPhotos,code)||Object.hasOwn(window.ProfessorHeadViews,code)){
+     if(Object.hasOwn(window.ProfessorPhotos,code)||Object.hasOwn(window.ProfessorHeadViews,code)||Object.hasOwn(window.ProfessorChestViews,code)){
        headTools.halt();match.enter(code);
      }
      return;
@@ -161,7 +163,7 @@
      director.choose(Object.hasOwn(director.views,name)?name:'Garage',true);
      if(lightState!==fields.includes('inspection'))el('lighting').click();
    }
-   if(['Face','Linkage','Ear','Neck'].includes(name))headTools.show('head',false);
+   if(['Face','Linkage','Ear','Neck','NeckDrive','Bracket','Axle'].includes(name))headTools.show('head',false);
    const covers={leftOff:'Right',rightOff:'Left',open:'neither',fitted:'both'};
    const selection=fields.find(k=>Object.hasOwn(covers,k));
    if(selection){
@@ -171,10 +173,11 @@
    if(fields.includes('actuators'))headTools.trace(true);
    if(requested){
      headTools.trace(true,requested);
-     if(!['Ear','Neck'].includes(name)&&(exterior.actuators.byId.get(requested).view!==name||!['Face','Linkage'].includes(name)))headTools.frame();
+     if(!['Ear','Neck','NeckDrive','Bracket','Axle'].includes(name)&&(exterior.actuators.byId.get(requested).view!==name||!['Face','Linkage'].includes(name)))headTools.frame();
    }
    if(fields.includes('servos'))headTools.mode('drives');
    if(fields.includes('drives'))panel(true);
+   if(fields.includes('replay')&&['Axle','Bracket','NeckDrive'].includes(name))headTools.replay();
  }
  openPreset(query,true);
  window.addEventListener('hashchange',e=>openPreset(new URL(e.newURL).hash.slice(1).split('&')));

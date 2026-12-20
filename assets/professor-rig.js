@@ -334,7 +334,7 @@ const ProfessorRig = (() => {
     const arbor=round(supports,'Fixed shoulder arbor',[sign*outer/2,1380,0],'x',4,outer,steel,0,28);
     named(arbor,arbor.name,'One modeled 8 mm stationary axle runs across both white posts. Each rotating shoulder sleeve rides on its own side.','P10-A027 · P10-A028 · P10-A035 · inferred common axle');
     collar(supports,'Inboard arbor collar',13.5*sign,1380,0).rotateZ(Math.PI/2);
-    collar(supports,'Arbor stop collar',46*sign,1380,0).rotateZ(Math.PI/2);
+    collar(supports,'Arbor stop collar',35.65*sign,1380,0).rotateZ(Math.PI/2);
     collar(supports,'Inner thrust collar',(chainX-10.7)*sign,1380,0);
     const horn=hole(circle(12.9),0,0,6.38);
     // The rotor local +x is world −Z and local +y is sign Y. The 180°

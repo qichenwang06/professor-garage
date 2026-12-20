@@ -70,7 +70,7 @@ body.collapsed #panel{display:none}body.collapsed #toggleDrives{display:inline-f
 #more{width:31px}
 #more svg,.speed svg{width:14px;height:14px}
 #extraViews{position:absolute;top:calc(100% + 7px);right:0;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;border-radius:13px;background:#182425fa}
-#extraViews button{justify-content:flex-start}
+#extraViews{max-height:min(70vh,510px);overflow-y:auto}#extraViews button{justify-content:flex-start}
 #transport,#hint{left:var(--align);transform:translateX(-50%);bottom:var(--pad);padding:7px}
 .player{display:flex;align-items:center;gap:5px}
 .player button{height:40px;padding:0 14px;font-size:14px;border-radius:10px}

@@ -50,7 +50,16 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
   // Keep the upper edge of the collar separate for the jaw sweep.
   const collar=tree(stationary.filter(b=>b.y1>1.45));
   for(const k of ['frame','waist','shelf'])for(const g of exterior[k].children)obstacle(g);
-  for(const k of ['neck','electronics','strap'])obstacle(exterior[k]);
+  for(const k of ['electronics','strap'])obstacle(exterior[k]);
+  // The narrow receiver can lean independently. Enclose the swept body
+  // for arm checks, including the lead ends near the shoulder posts.
+  const neckBox=new T.Box3().setFromObject(exterior.neck);
+  const {dims,limits:headLimits}=window.ProfessorMotion;
+  const cy=dims.cradle[1]/1000,cz=dims.cradle[2]/1000;
+  const reach=Math.hypot(Math.max(cy-neckBox.min.y,neckBox.max.y-cy),Math.max(cz-neckBox.min.z,neckBox.max.z-cz));
+  const leanPad=2*reach*Math.sin(headLimits.lean*rad/2);
+  stationary.push({name:'Neck support',x0:neckBox.min.x,x1:neckBox.max.x,
+    y0:neckBox.min.y-leanPad,y1:neckBox.max.y+leanPad,z0:neckBox.min.z-leanPad,z1:neckBox.max.z+leanPad});
   // The cable bundles span the chest and the electronics bay. One box
   // around all of them would also close the open area between the posts.
   exterior.wiring.traverseVisible(o=>{if(o.isMesh&&!o.userData.renderBatch)obstacle(o)});
@@ -183,7 +192,7 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
   let stamp='';
   const scale=new T.Vector3(1,1,1);
   function setSkull(q){
-    const id=q?[q.turn,q.nod,q.tilt].join('/'):'home';
+    const id=q?[q.turn,q.nod,q.tilt,q.lean||0].join('/'):'home';
     if(stamp===id)return;
     stamp=id;
     if(joint&&q){
@@ -291,7 +300,7 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
     // The original arm track is prechecked at Home. Only the head
     // envelope changes while replaying it under a new neck pose.
     const q=joint?.q;
-    if(!q||!(q.turn||q.tilt||q.nod))return end;
+    if(!q||!(q.turn||q.tilt||q.nod||q.lean))return end;
     const rig=rigs.get(arm);
     setSkull(q);
     const d=end.map((x,i)=>x-start[i]);

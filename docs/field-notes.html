@@ -45,18 +45,22 @@ footer{padding:24px 0 54px}a:focus-visible{outline:3px solid #d4970a}
 <main>
 <div class="hero">
 <a href="../previews/Workshop.jpg"><img alt="Three-quarter view of the Professor beside a green bench, lit pegboard and overhead storage rack" src="../previews/Workshop.jpg"></a>
-<div class="intro"><div><div class="label">Garage reconstruction &nbsp; / &nbsp; 19 Dec 2026</div><h1>The Professor</h1></div>
-<p>Two short rods tip the Professor’s head. Try a nod, pause it and pick either servo to see how both rods meet at the same pivot.</p></div>
+<div class="intro"><div><div class="label">Garage reconstruction &nbsp; / &nbsp; 20 Dec 2026</div><h1>The Professor</h1></div>
+<p>Look behind the neck drive. Watch the shaft turn, rock the neck by hand and check the gap between the black bracket and the shoulder axle.</p></div>
 </div>
 <section id="linkage">
-<div class="label">01 &nbsp; Head and neck</div><h2>Follow a nod through the head</h2>
+<div class="label">01 &nbsp; Head and neck</div><h2>Follow the shaft through the chest</h2>
+<p>In the <a href="../index.html#match/chest-screen">earlier view</a>, a tab tied the black plate to the horizontal axle. The <a href="../index.html#match/chest-1375">low side angle</a> shows why it had to go. The green drum carries the black bracket. Behind it, the shoulder axle passes through two white posts.</p>
+<p><a href="chest-review.html#section">Look along the axle</a> and toggle <b>V6 outline</b> to see the old joint. Move the slider between −8° and +8°. The plate clears the axle throughout the modeled arc. These gap readings come from the CAD model.</p>
+<p>Choose <a href="../index.html#NeckDrive&amp;drives&amp;inspection&amp;replay">Drive</a> and follow the screw on the shaft collar. The lower coupling turns with it while the case stays put. Now open <a href="../index.html#Bracket&amp;drives&amp;inspection&amp;replay">Side</a> or <a href="../index.html#Axle&amp;drives&amp;inspection&amp;replay">Axle</a>. A hand rocked the neck in the footage. The two screws on the green drum approach the four stationary collars twice. The <b>Neck lean</b> slider reproduces that motion around an estimated pivot.</p>
+<h2>Follow a nod through the head</h2>
 <p>Open <a href="../index.html#Linkage&amp;head-a&amp;drives">Linkage with Head A selected</a>. In <b>Head pose</b>, press play beside <b>Nod</b>. While the head moves, switch to <b>Individual servos</b>. The motion pauses at that angle. Move <b>Head A</b> a few degrees and watch the tilt change while B holds its setting.</p>
 <div class="pair">
 <figure><a href="../previews/HeadPair.jpg"><img loading="lazy" src="../previews/HeadPair.jpg" alt="Cutaway from behind the head showing two black output discs joined by silver rods to one center hub"></a><figcaption>At a 5° nod with no tilt, A reads −26.45° and B reads +26.45°. Each rod measures 42.5 mm between ball centers in this model.</figcaption></figure>
 <figure><a href="../previews/HeadLinkage.jpg"><img loading="lazy" src="../previews/HeadLinkage.jpg" alt="The same nod with the A case in gold and its disc, connecting rod and shared pivot in teal"></a><figcaption>Head A in gold. The teal path runs through its disc and rod to the shared hub and pivots. The other servo keeps its own disc and rod.</figcaption></figure>
 </div>
 <p>Choose <a href="../index.html#Front&amp;actuators">all 19 actuators</a> or press <kbd>A</kbd>. Each arm has six. The head has two, the neck has one and the waist has four. Pick a gold case through the covers or use the list. Teal marks the transmission. Pale blue marks parts that ride on it. A motor can ride along while its own shaft stays still.</p>
-<p>Use <a href="../index.html#Ear&amp;drives">Open ear</a> for a side view. Switch <b>Ear covers</b> to <b>Right removed</b> to look in from the other side, or remove both. The silver fork is visible below the servo deck. Choose <a href="../index.html#Neck&amp;drives">Neck</a> to look up through the stepped socket. The green sleeve stays on the chest as the upper casting moves.</p>
+<p>Use <a href="../index.html#Ear&amp;drives">Open ear</a> for a side view. Switch <b>Ear covers</b> to <b>Right removed</b> to look in from the other side, or remove both. The silver fork is visible below the servo deck. Choose <a href="../index.html#Neck&amp;drives">Neck</a> to look up through the stepped socket. A nod moves the upper casting relative to the green sleeve. Manual lean moves them together.</p>
 <p><a href="../index.html#match/5316">Compare the back of the head</a> or <a href="../index.html#match/5330">look through the neck sleeve</a>. Switch to <b>Wipe</b> and drag across the opening. The <a href="head-review.html">22 matched views</a> keep the same framing for both revisions. In the earlier model, a rounded bowl hid the joint and the area behind the ears.</p>
 <p class="call"><b>What the footage shows.</b> A hand rocks the upper assembly. Both rods meet at a shared hub. The fitted lengths, travel, direction signs and the connection to the lower neck drive are estimates. Head A and B label positions in the model. The four waist housings have provisional traces and stay fixed. These controls move only the simulation.</p>
 </section>
@@ -106,12 +110,13 @@ footer{padding:24px 0 54px}a:focus-visible{outline:3px solid #d4970a}
 </tbody></table><p class="call">The original ten views also work as a <a href="photo-match.html#A032/full">rendered gallery</a> if your device cannot display the live 3D model.</p></div></section>
 <section><div class="label">06 &nbsp; Checks and limits</div><h2>What was verified</h2>
 <table><thead><tr><th>Test</th><th>Observed result</th></tr></thead><tbody>
-<tr><td>Head and neck geometry</td><td>Of 64 traces visible in both versions, 60 moved closer to the workshop images. The median gap fell from 5.51% to 0.93% of the long image side. Both versions use the same fitted views. The rear chest opening, loose wires and strap positions still differ.</td></tr>
+<tr><td>Neck bracket and shoulder axle</td><td>The side plate clears the bare axle by 29.8 mm at Home and 16.7 mm at the closest of 129 modeled settings. In 15 matched views the median landmark error fell from 5.99% to 0.54% of the long side. The same landmarks guided the fit.</td></tr>
+<tr><td>Earlier head and neck comparison</td><td>Of 64 traces visible in both versions, 60 moved closer to the workshop images. The median gap fell from 5.51% to 0.93% of the long image side. Both versions use the same fitted views. The rear chest opening, loose wires and strap positions still differ.</td></tr>
 <tr><td>Original ten views</td><td>At a 1,056 px long edge, the median gap to the traced head outline fell from 15.93 to 2.70 px. The chest gap fell from 26.73 to 7.48 px. The same photos guided the fit. These gaps measure image agreement.</td></tr>
 <tr><td>Original geometry</td><td>38 original Fusion bodies supply 76 placements across the two arms. The motor positions follow the Professor photographs.</td></tr>
 <tr><td>Gear engagement</td><td>On each arm, 3,245 gear poses and 2,136 fork and shaft combinations passed the specified interface checks. Internal fork travel is limited to −18° through +4°.</td></tr>
 <tr><td>Mechanical review</td><td>Across 1,087 samples no new contact pair appeared beyond those already touching at Home. The smallest sampled gap between service ribbons on one arm was 1.29 mm. Existing contacts can deepen.</td></tr>
-<tr><td>Head linkage</td><td>Of 45,306 sampled requests, 40,040 were reachable. Both rod lengths held within 0.001 mm. At 34 poses, 20,402 rigid-part checks found no overlap above 0.0001 mm³. The three leads passing through the socket flex separately in the Garage.</td></tr>
+<tr><td>Head linkage</td><td>Of 45,306 sampled requests, 40,040 were reachable. Both rod lengths held within 0.001 mm. Independent arm and neck tests kept the shoulder axle stationary throughout both replays. The three leads passing through the socket flex separately in the Garage.</td></tr>
 <tr><td>Arm travel</td><td>14,878 playback poses and 1,400 seeded manual commands were checked. Seven deliberate obstructions stopped the slider before contact and allowed reverse travel.</td></tr>
 <tr><td>Browser</td><td>A local Chrome test rendered about 60 frames per second at 1440 × 900 on an Apple M1 Pro. The entire tour ran at twice normal speed in 28 seconds and returned to Home. Phone-sized layouts used touch emulation.</td></tr>
 </tbody></table>
@@ -123,5 +128,5 @@ footer{padding:24px 0 54px}a:focus-visible{outline:3px solid #d4970a}
 <p>Jesse_M’s head and Torso V3 were references for the earlier model. The revised panels use profiles fitted to the Professor’s photographs. See the <a href="../assets/JESSE-M-SHELLS-LICENSE.txt">attribution and noncommercial share-alike notice</a> and <a href="../assets/THREE-LICENSE.txt">Three.js license</a>.</p>
 <p>View the <a href="https://github.com/qichenwang06/professor-garage">website source on GitHub</a> or return to the interactive model.</p>
 <a class="launch" href="../index.html#Shoulders">Inspect the shoulder ↗</a></div></section>
-<footer><small>TSJ &nbsp; / &nbsp; The Professor &nbsp; · &nbsp; Interactive workshop &nbsp; · &nbsp; December 19, 2026</small></footer>
+<footer><small>TSJ &nbsp; / &nbsp; The Professor &nbsp; · &nbsp; Interactive workshop &nbsp; · &nbsp; December 20, 2026</small></footer>
 </main></body></html>

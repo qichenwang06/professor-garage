@@ -6,10 +6,14 @@
 const D=Math.PI/180,{sin,cos,acos,sqrt,hypot,abs,max,min}=Math;
 const P=[0,1644,44],H=73,C=38,F=-30,B=8,U=-10,V=-7.5;
 const L=hypot(C+U-B,F+V), R=hypot(U,V);
-const dims={P,H,C,F,B,U,V,L,R,lower:[0,1355,44],hornHeight:54};
-const limits={turn:35,nod:9,tilt:11,a:49,b:49};
-const home={turn:0,nod:0,tilt:0,a:0,b:0};
-const labels={turn:'Neck turn',nod:'Nod',tilt:'Side tilt',a:'Head A',b:'Head B'};
+// Lower collar and its straight, slightly inclined shaft. The independent
+// transverse seat under the collar is a fitted axis, not a measured joint.
+const rake=Math.atan2(44-52.45,1565-1399.6);
+const dims={P,H,C,F,B,U,V,L,R,lower:[0,1399.6,52.45],rake,lowerAxis:[0,cos(rake),sin(rake)],
+            cradle:[0,1474,-6],hornHeight:54};
+const limits={turn:35,nod:9,tilt:11,lean:8,a:49,b:49};
+const home={turn:0,nod:0,tilt:0,lean:0,a:0,b:0};
+const labels={turn:'Neck turn',nod:'Nod',tilt:'Side tilt',lean:'Neck lean',a:'Head A',b:'Head B'};
 const sides=[1,-1], key=s=>s>0?'a':'b';
 const foot=s=>[s*B,H,0];
 function crank(s,q) {
@@ -23,7 +27,8 @@ function tilt([x,y,z],p,r){
 }
 function world([x,y,z],q){
   const c=cos(q.turn*D),s=sin(q.turn*D);
-  return [P[0]+c*x+s*z,P[1]+y,P[2]+c*z-s*x];
+  const [,cy,cz]=dims.cradle,t=(q.lean||0)*D,dy=P[1]+y-cy,dz=P[2]+c*z-s*x-cz;
+  return [P[0]+c*x+s*z,cy+cos(t)*dy-sin(t)*dz,cz+sin(t)*dy+cos(t)*dz];
 }
 function geometry(q,s){
   const f=v=>tilt(v,q.nod*D,q.tilt*D),d=crank(s,q[key(s)]);
@@ -76,8 +81,8 @@ function forward(q,prior=home) {
   return 'The two rods cannot close at these angles';
 }
 function solve(mode,input,prior=home){
-  const keys=mode==='drives'?['turn','a','b']:['turn','nod','tilt'];
-  const q={...prior};
+  const keys=mode==='drives'?['turn','a','b','lean']:['turn','nod','tilt','lean'];
+  const q={...home,...prior};
   for(const k of keys)if(k in input)q[k]=input[k];
   if(!keys.every(k=>Number.isFinite(q[k])))return {error:'Invalid angle'};
   const fault=mode==='drives'?forward(q,prior):inverse(q,prior);
@@ -96,10 +101,11 @@ function solve(mode,input,prior=home){
 // The largest angular increment corresponds to less than a millimetre
 // at the shell. A blocked sample never becomes the next starting pose.
 function sweep(mode,from,target,verify){
-  const keys=mode==='drives'?['turn','a','b']:['turn','nod','tilt'];
+  const keys=mode==='drives'?['turn','a','b','lean']:['turn','nod','tilt','lean'];
+  from={...home,...from};
   const delta=keys.map(k=>(k in target?target[k]:from[k])-from[k]);
   if(!delta.every(x=>Number.isFinite(x)&&abs(x)<720))return {q:from,error:'Invalid angle'};
-  const count=max(1,Math.ceil(delta.reduce((sum,d,i)=>sum+abs(d)*(mode==='drives'&&i>0?.24:1),0)/.20));
+  const count=max(1,Math.ceil(delta.reduce((sum,d,i)=>sum+abs(d)*(keys[i]==='lean'?1.6:mode==='drives'&&i>0?.24:1),0)/.20));
   let q=from;
   function sample(t){
     const next={};keys.forEach((k,i)=>next[k]=from[k]+delta[i]*t);

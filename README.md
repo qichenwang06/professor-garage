@@ -1,8 +1,16 @@
 # The Professor · TSJ Workshop
 
-[**Open the 3D workshop**](https://qichenwang06.github.io/professor-garage/) &nbsp; · &nbsp; [Illustrated guide](https://qichenwang06.github.io/professor-garage/docs/field-notes.html) &nbsp; · &nbsp; [Compare ten views](https://qichenwang06.github.io/professor-garage/docs/photo-match.html)
+[**Open the 3D workshop**](https://qichenwang06.github.io/professor-garage/) &nbsp; · &nbsp; [Illustrated guide](https://qichenwang06.github.io/professor-garage/docs/field-notes.html) &nbsp; · &nbsp; [Original ten views](https://qichenwang06.github.io/professor-garage/docs/photo-match.html)
 
 [![The gold and teal Professor robot beside the workshop bench, rendered in 3D](previews/Workshop.jpg)](https://qichenwang06.github.io/professor-garage/)
+
+## Follow the neck drive
+
+[**Look along the axle**](https://qichenwang06.github.io/professor-garage/docs/chest-review.html#section) · [**Compare 16 fitted views**](https://qichenwang06.github.io/professor-garage/docs/chest-review.html) · [**Orbit the side plate**](https://qichenwang06.github.io/professor-garage/#Bracket&drives&inspection&replay)
+
+The black servo bracket moves with the green drum. The shoulder axle runs behind the bracket through two white posts. Open [Drive](https://qichenwang06.github.io/professor-garage/#NeckDrive&drives&inspection&replay) to follow the collar and lower coupling as they turn. Open [Axle](https://qichenwang06.github.io/professor-garage/#Axle&drives&inspection&replay) to see the drum move relative to the fixed collars. Use **Head pose → Neck lean** to scrub the arc manually.
+
+The two replays follow the timing of 260 frames of workshop footage. A hand moved the neck in the second sequence. The pivot position, travel and hidden transmission are estimates. Distances in the interactive section describe the model.
 
 ## Look inside the head
 
@@ -33,7 +41,7 @@ Select **Arm tour** to inspect both arms. Pause, drag to orbit and pinch to zoom
 
 The model follows workshop photographs, video and measurements. The gesture recreates visible poses. The open head was moved by hand. Both drive signs, the rod dimensions and the connection to the lower neck drive are estimates. Travel limits, hidden clearances and wiring are estimates for the simulation. The [comparison study](https://qichenwang06.github.io/professor-garage/docs/photo-match.html) measures visible alignment in image pixels.
 
-The website ships with renders, interactive meshes and camera data. The original photographs, recordings, scan and editable CAD assemblies are excluded. **Open photos** can match a local JPEG to its view code and dimensions. Images stay in the browser tab.
+The website ships with renders, interactive meshes and camera data. The original photographs, recordings, scan and editable CAD assemblies are excluded. **Open photos** can match a local JPEG or PNG to its view code and dimensions. Images stay in the browser tab.
 
 ## Run locally
 

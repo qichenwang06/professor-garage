@@ -11,6 +11,9 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     Neck:[[.065,1.412,-.254],[0,1.611,.019]],
     Linkage:[[.029,1.841,-.143],[0,1.664,.076]],
     Portrait:[[-.342,1.627,1.216],[0,1.533,0]],
+    NeckDrive:[[.082,1.416,.265],[0,1.38,.032]],
+    Bracket:[[.224,1.418,.131],[0,1.369,.023]],
+    Axle:[[-.041,1.36,-.27],[0,1.386,-.005]],
     Chest:[[.08,1.42,.86],[0,1.335,0]],
     Shoulders:[[.61,1.51,.47],[.203,1.35,0]],
     Motors:[[-.052,1.546,-.244],[.126,1.355,.013]],
@@ -23,7 +26,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     Left:[[3.46,1.235,.16],[0,.875,0]],
     Right:[[-3.46,1.235,.16],[0,.875,0]]
   };
-  const primary=['Garage','Front','Rear','Chest'], autoCut=['Linkage','Chest','Motors','Pinions'], mirror=['Shoulders','Motors','Pinions','Elbow','Forearm','Wrist'];
+  const primary=['Garage','Front','Rear','Chest'], autoCut=['Linkage','NeckDrive','Bracket','Chest','Motors','Pinions'], mirror=['Shoulders','Motors','Pinions','Elbow','Forearm','Wrist'];
   const nav=document.getElementById('viewList'), extra=document.getElementById('extraViews'), more=document.getElementById('more');
   let current='Garage',tween=null,fixed=true,fit=1, lastSize='';
   function menu(on){extra.hidden=!on;more.setAttribute('aria-expanded',String(on));}
@@ -32,7 +35,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     const max=innerWidth<=385?2:innerWidth<=530?3:4;
     for(const name of Object.keys(views)){
       const b=document.createElement('button');
-      b.type='button';b.textContent=name;b.dataset.view=name;
+      b.type='button';b.textContent=({NeckDrive:'Neck drive',Bracket:'Drive side',Axle:'Rear axle'})[name]||name;b.dataset.view=name;
       b.onclick=()=>{choose(name);menu(false)};
       (primary.slice(0,max).includes(name)?nav:extra).appendChild(b);
     }
@@ -78,7 +81,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     if(!views[name])name='Garage';
     current=name;fixed=true;
     if(!keepCut){viewChanged?.(name);changeCutaway(autoCut.includes(name),name)}
-    for(const [id,key] of [['seeFace','Face'],['seeEar','Ear'],['seeNeck','Neck'],['seeLinks','Linkage']])
+    for(const [id,key] of [['seeFace','Face'],['seeEar','Ear'],['seeNeck','Neck'],['seeLinks','Linkage'],['seeDrive','NeckDrive'],['seeSide','Bracket'],['seeAxle','Axle']])
       document.getElementById(id)?.classList.toggle('now',name===key);
     const {pos,target}=composition(name);
     if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) {

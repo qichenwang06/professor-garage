@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self'; base-uri 'none'">
+<link rel="icon" href="../assets/mark.svg"><title>The Professor · Inside the chest</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f5f5ef;--ink:#122f31;--sub:#43605c;--spruce:#03634f;--line:#c9d3cb;--cream:#fffef9;--signal:#f6b549;color-scheme:light;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+body{margin:0 auto;max-width:1390px;padding:0 clamp(14px,3.8vw,58px) 55px}
+a{color:var(--spruce);text-decoration-thickness:1px;text-underline-offset:4px;font-weight:600}
+a:hover{color:#093c39}h1,h2,h3,p,ul,figure{margin:0}
+h1{font-size:clamp(30px,3.8vw,51px);line-height:1.04;letter-spacing:-.05em;font-weight:675}
+h2{font-weight:655;font-size:clamp(22px,2.65vw,34px);letter-spacing:-.039em;line-height:1.1}
+h3{font-size:18px;font-weight:620;letter-spacing:-.025em}
+.mono,small,time,.cap,.label,.seq{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+nav,.row,header,.strip,.actions,.track{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+nav{justify-content:space-between;padding:19px 0 15px;border-bottom:1px solid var(--line);font-size:14px}
+.brand{display:flex;gap:11px;align-items:center;font-weight:630;color:var(--sub)}
+.brand i{width:21px;height:21px;border:3px solid var(--spruce);border-radius:50%;display:grid;place-items:center}
+.brand i:before{content:"";width:25px;height:3px;background:var(--spruce)}
+header{margin:24px 0 22px;justify-content:space-between;align-items:flex-end}
+header p{max-width:610px;color:var(--sub);font-size:clamp(16px,1.45vw,19px);line-height:1.37}
+header p b{color:var(--ink);font-weight:645}
+button,select,.button{display:inline-flex;align-items:center;text-decoration:none;background:var(--cream);border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:39px;padding:8px 14px;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;transition:background .15s}
+button:hover,select:hover,.button:hover{background:#e4ece5}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #df9418;outline-offset:3px}
+button[aria-pressed=true],.bright,.bright:hover{background:var(--spruce);color:white;border-color:var(--spruce)}
+button[hidden],[hidden]{display:none!important}
+.strip{justify-content:space-between;margin:0 0 15px;gap:9px}
+.strip .row,.actions{gap:6px}
+#list{max-width:100%;min-width:0}
+.num{font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--sub);font-size:13px}
+.panes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:9px;align-items:start}
+figure{min-width:0;min-height:0}
+figcaption{display:flex;align-items:center;justify-content:space-between;margin:0 2px 7px;font-size:14px;gap:7px;min-height:23px}
+figcaption a{text-decoration:none;font-size:12px;color:var(--sub)}
+figcaption strong{letter-spacing:-.02em}
+figcaption em{display:inline-block;vertical-align:1px;width:9px;height:9px;border-radius:50%;background:#a2b0aa;margin-right:7px}
+#new em{background:var(--spruce)}
+#obs em{background:#d48713}
+.image{position:relative;display:block;border-radius:10px;overflow:hidden;background:#162a29;isolation:isolate;aspect-ratio:var(--shape);margin:auto;width:100%}
+.image img,.image svg{position:absolute;max-width:none;display:block;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}
+.image svg{pointer-events:none;z-index:1;overflow:visible}
+.callouts .image:after{content:"";border:1px solid #22353733;position:absolute;inset:0;border-radius:10px;pointer-events:none}
+.dim{color:var(--sub);font-size:14px}
+.outline{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin:17px 0 10px}
+.outline h2{margin:4px 0 8px}
+.outline p{max-width:800px;color:var(--sub);line-height:1.45}
+.kicker{color:var(--spruce)}
+time{font-variant-numeric:tabular-nums}
+.note{border-left:3px solid #a5bdb2;padding:0 0 0 14px;flex:0 0 300px;color:var(--sub);font-size:14px}
+.note b{color:var(--ink)}
+.rail{position:relative;display:flex;overflow:auto;gap:7px;margin:20px 0 8px;padding:4px 2px 11px;scrollbar-width:thin}
+.rail button{display:block;padding:4px;border:1px solid var(--line);min-width:74px;font-size:11px;font-variant-numeric:tabular-nums;flex:1}
+.rail img{border-radius:5px;width:100%;height:55px;object-fit:cover;display:block;margin-bottom:5px;background:#102825}
+#motionbar{border-top:1px solid var(--line);padding-top:12px;margin-top:14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#motionbar input{flex:1;min-width:140px;accent-color:var(--spruce);cursor:pointer}
+#motionbar button{padding:7px 11px}
+#stamp{font-size:13px;letter-spacing:.02em;min-width:142px}
+#play{width:84px;text-align:center;justify-content:center}
+#speed{padding:6px}
+.split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;padding-top:26px;margin-top:24px;border-top:1px solid var(--line)}
+.split article{display:grid;gap:9px;align-content:start}
+.split p{color:var(--sub);font-size:15px;max-width:61ch}
+.split a{font-size:14px}
+.label{font-size:11px;color:var(--spruce)}
+footer{border-top:1px solid var(--line);padding-top:19px;margin-top:26px;display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap}
+footer p{max-width:770px;font-size:13px;color:var(--sub)}
+.footerlinks{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:13px}
+.private{--n:3}.web{--n:2}
+@media(min-width:920px){.wide .image{max-width:calc(64vh * var(--aspect))}.wide figure{width:100%;max-width:calc(64vh * var(--aspect));margin:auto}.wide .panes{justify-content:center;grid-template-columns:repeat(var(--n),minmax(0,min(100% / var(--n),64vh * var(--aspect))))}}
+@media(max-width:1100px){header p{max-width:520px;font-size:16px}.note{flex-basis:245px}.split{gap:17px}}
+@media(max-width:850px){header{gap:10px;margin:17px 0}header p{max-width:680px}.outline{flex-wrap:wrap}.note{flex:1 1 100%;padding-left:10px}.split{grid-template-columns:1fr;gap:24px}.strip .actions{flex-wrap:wrap}}
+@media(max-width:700px){.private .panes{grid-template-columns:1fr 1fr;gap:7px}.private #old{display:none}.private.old #old{display:block}.private.old #obs{display:none}.private #switch{display:inline-flex!important}.private.old #new{grid-column:2}.image{border-radius:7px}figcaption{font-size:13px;min-height:18px}figcaption a{font-size:0}figcaption a:after{content:"↗";font-size:13px}.num{display:none}nav{gap:6px;padding:12px 0}nav a{font-size:13px}.mono{font-size:10px}button,.button,select{padding:6px 10px;min-height:38px;font-size:13px}#list{flex:1;font-size:13px}.strip>.row{width:100%;flex-wrap:nowrap}.strip>.actions{flex-wrap:wrap}#motionbar input{order:5;flex-basis:100%;height:31px}#motionbar{gap:5px}#stamp{flex:1;min-width:94px;font-size:11px}#stepBack,#stepNext{padding-inline:8px!important}.label{font-size:11px}.outline{margin-top:12px}.outline p{font-size:15px}#prev,#next{min-width:39px;justify-content:center}.rail{margin:10px 0 0}.rail button{min-width:66px}.rail img{height:47px}footer{gap:12px}}
+@media(max-width:395px){#stamp{order:-1;flex:1 0 100%}.brand i{display:none}body{padding-inline:11px}nav{font-size:12px}.strip .actions{gap:5px}.actions .button{padding-inline:8px}}
+@media(max-width:700px){.private .actions{display:grid;grid-template-columns: 1fr 1fr 1fr;gap:6px;width:100%}.private .actions>*{display:flex;justify-content:center;white-space:nowrap}.private .actions #launch{grid-column:span 2}.private #motionbar{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-flow:dense;gap:5px}#stamp{grid-column:1/5;grid-row:1;min-width:0;font-size:12px}#copyframe{grid-column:5/7;grid-row:1;justify-content:center}#motionbar #play{grid-column:span 2;width:auto}#motionbar #seek{grid-column:1/-1;grid-row:3;width:100%;margin:2px 0}#motionbar button,#motionbar #speed{padding:5px!important;min-width:0;display:grid;place-items:center}#motionbar #speed{display:block}#switch{grid-area:1 / 3}}
+#section{margin-top:32px;border-block:1px solid var(--line);padding:27px 0 24px;display:grid;grid-template-columns:minmax(0,1.57fr) minmax(300px,1fr);gap:clamp(17px,3vw,43px);align-items:center;scroll-margin-top:8px}
+#section h2{margin:5px 0 14px}
+#section .read{font-size:15px;color:var(--sub);line-height:1.45;margin-bottom:20px}
+#section .read strong{color:var(--ink)}
+.plate{border-radius:13px;background:#0f282b;color:#e7fcf3;overflow:hidden;min-width:0}
+.plate>svg{display:block;width:100%;height:auto}
+.platefoot{display:flex;justify-content:space-between;align-items:center;padding:14px clamp(12px,2vw,24px);gap:13px;flex-wrap:wrap;font-size:13px;color:#b4cdc7;border-top:1px solid #325053}
+.platefoot span,.platehead span{display:flex;align-items:center;gap:7px}
+.platehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:17px clamp(13px,2vw,24px) 2px;align-items:center;color:#a6c9bd;font-size:11px}
+.sw{width:10px;height:10px;background:#b7faf0;border-radius:3px}.sw.gold{background:#ffc660}.sw.white{background:#f5f4e8}
+.measures{display:grid;grid-template-columns:1fr 1fr;margin:12px 0 18px;padding:14px 0;border-block:1px solid var(--line)}
+.measures>div+div{padding-left:14px;border-left:1px solid var(--line)}
+.measures output{display:block;line-height:1.13;font-size:clamp(24px,2.4vw,34px);letter-spacing:-.04em;font-weight:640;font-variant-numeric:tabular-nums}
+.measures span{display:block;margin-top:5px;color:var(--sub);font-size:13px}
+#section .caps{font-size:13px;font-weight:580;color:var(--sub);gap:8px;display:flex;align-items:center;justify-content:space-between}
+#angleValue{font:600 18px ui-monospace,monospace;letter-spacing:-.05em;color:var(--spruce)}
+#leanSlide{width:100%;margin:11px 0 6px;accent-color:var(--spruce);display:block;height:19px;padding:0;cursor:pointer}
+#section .row{margin-top:16px;gap:6px}
+#section button{padding:8px 11px;font-size:13px}
+#section .detail{font-size:13px;line-height:1.45;color:var(--sub);margin-top:12px}
+#section .detail summary{font-weight:630;cursor:pointer;color:var(--spruce)}
+#section .detail p{margin-top:7px}
+#section .angleStops{display:flex;justify-content:space-between;align-items:center}
+#section .angleStops button{font-size:12px;background:transparent;border:none;min-height:30px;font-weight:550;padding:3px 0;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+#section .angleStops button:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
+#section .angleStops{position:relative}
+#section a{font-size:14px}
+.isold #fixedPreview,.isold #motionPreview{opacity:.63}.isold #oldPreview{display:block}
+#oldPreview{display:none}
+.seeInside #sidePreview{opacity:.16}
+#profile .pin{fill:#12343b;stroke:#a4d6c7;stroke-width:.7}
+#profile .leader{stroke:#9bbdb5;stroke-width:.42;fill:none;stroke-linejoin:round}
+#profile .labeltxt{font:500 5.3px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#f2faf1;letter-spacing:-.08px}
+#profile .fine{font:550 4.4px ui-monospace,monospace;fill:#b5dcd1;letter-spacing:.12px}
+#profile .gapLine{fill:none;stroke-width:1.12;stroke:#ffcc68}
+#profile .hatch{stroke:#12272f;stroke-width:.32;fill-rule:evenodd}
+#section .label{color:var(--spruce)}
+#sectionHint{font-size:14px;line-height:1.45;color:var(--ink);padding-left:12px;border-left:3px solid #4b9881;margin:15px 0}
+@media(max-width:930px){#section{grid-template-columns:minmax(0,1fr);gap:20px}.plate{max-width:750px;width:100%;margin:auto}#section .read{margin-bottom:7px}.measures{margin:9px 0;padding:10px 0}.platefoot{font-size:12px;gap:8px}.platehead{font-size:10px}#section .read{text-wrap:pretty}}
+@media(max-width:520px){.platefoot{padding:10px 12px;font-size:11px}.platefoot span{gap:5px}.platehead{font-size:9px;letter-spacing:0}#section .row{gap:5px}#section button{font-size:12px;padding:8px}#section .read{font-size:14px}#section .labeltxt{font-size:6.4px}#profile .fine{font-size:5.2px}.plate{border-radius:9px}nav a{font-size:12px}nav .row{gap:10px}}
+</style></head>
+<body class="web">
+<nav><span class="brand mono"><i></i>The Professor &nbsp;/&nbsp; Garage</span><div class="row"><a href="#section">Axle section ↓</a><a href="../index.html#Bracket&drives&inspection">3D side view ↗</a></div></nav>
+<header><h1>Inside the chest</h1><p><b>The shoulder axle runs behind the neck drive.</b> The two white posts support the axle. The black bracket hangs from the front of the green neck assembly.</p></header>
+<main>
+<div class="strip">
+<div class="row"><button id="prev" title="Previous view" aria-label="Previous view">←</button><select id="list" aria-label="Camera angle"></select><button id="next" title="Next view" aria-label="Next view">→</button><span class="num" id="count"></span></div>
+<div class="actions">
+
+<button id="wide" aria-pressed="false">Full frame</button><a class="button bright" id="launch" href="../index.html#match/chest-1375">Match in 3D ↗</a>
+</div>
+</div>
+<div class="panes">
+
+<figure id="old"><figcaption><strong><em></em>V6 · Earlier</strong><a target="_blank" rel="noopener" aria-label="Open earlier render" href="">Full size ↗</a></figcaption><div class="image"><img alt="Prior render from the matched camera"></div></figure>
+<figure id="new"><figcaption><strong><em></em>V7 · Revised</strong><a target="_blank" rel="noopener" aria-label="Open revised render" href="">Full size ↗</a></figcaption><div class="image"><img alt="Current render from the matched camera"><svg></svg></div></figure>
+</div>
+
+<div class="outline"><div><div class="kicker cap" id="eyebrow"></div><h2 id="heading"></h2><p id="notes"></p></div><aside class="note" id="method"></aside></div>
+<div class="rail" id="rail" role="group" aria-label="All sixteen cameras"></div>
+<section id="section" aria-labelledby="sectionTitle">
+<div class="plate">
+ <div class="platehead mono"><span>Side projection &nbsp; / &nbsp; CAD</span><span>← Front &nbsp; &nbsp; Rear →</span></div>
+ <svg id="profile" viewBox="-138 -114 243 186" role="img" aria-labelledby="planeTitle planeDesc">
+  <title id="planeTitle">Side view along the shoulder axle</title>
+  <desc id="planeDesc">The shoulder axle sits in its own white upright behind the plate. Move the lean slider to see the motor, plate and guide shaft swing together while the axle stays fixed.</desc>
+  <defs>
+   <pattern id="gridlines" patternUnits="userSpaceOnUse" width="10" height="10"><path d="M 0 10 V 0 H 10" stroke="#47656b" stroke-width=".19" opacity=".42" fill="none"/></pattern>
+   <pattern id="obsolete" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(38)"><rect width="3" height="3" fill="#fab64e" opacity=".08"/><path stroke="#f8b577" stroke-width=".65" d="M1,0L1,3"/></pattern>
+   <linearGradient id="deepGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#238776"/><stop offset="1" stop-color="#11594f"/></linearGradient>
+   <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#bbd1cc"/><stop offset=".37" stop-color="#f8f6e5"/><stop offset="1" stop-color="#a4bcb7"/></linearGradient>
+   <linearGradient id="plateMetal" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#465562"/><stop offset="1" stop-color="#222d35"/></linearGradient>
+  </defs>
+  <rect x="-138" y="-114" width="243" height="186" fill="url(#gridlines)"/>
+  <g id="motionPreview"><g id="internalPreview"></g><g id="sidePreview"></g></g>
+  <g id="fixedPreview"></g><g id="oldPreview"></g>
+  <path opacity=".8" d="M -7 -94 H 19 M 6 -107 V -81 M -7 0 H 7 M 0 -7 V 7" fill="none" stroke-dasharray="1.4 1" stroke="#82cfc4" stroke-width=".41"/>
+  <circle cx="6" cy="-94" r="1.35" fill="#122d2e" stroke="#9ff4d8" stroke-width=".62"/>
+  <g id="profileLabels"></g>
+  <g id="distanceLine">
+   <path class="gapLine" id="gapSegment"/>
+   <circle id="gapStart" r="1.25" fill="#ffcc68"/><circle id="gapEnd" r="1.25" fill="#ffcc68"/>
+   <path id="measureLeader" class="leader" style="stroke:#ffd27c"/>
+   <g id="measureTag"><rect x="-15" y="-4.3" width="30" height="8.7" rx="1.6" fill="#fac663"/>
+    <text id="measureLabel" text-anchor="middle" y="1.66" fill="#142728" font-size="5.25" font-weight="700" letter-spacing="-.1"></text></g>
+  </g>
+  <path d="M 66 58 V 61 H 86 V 58" stroke="#8ec3ac" fill="none" stroke-width=".63"/>
+  <text class="fine" x="76" y="56" text-anchor="middle">20 mm</text>
+ </svg>
+ <div class="platefoot"><span><i class="sw"></i>Moving assembly</span><span><i class="sw white"></i>Fixed post</span><span><i class="sw gold"></i>Axle gap</span></div>
+</div>
+<div>
+ <div class="label">V7 &nbsp;/&nbsp; Side view</div>
+ <h2 id="sectionTitle">Look along the axle</h2>
+ <p class="read">From the front, the rod disappears behind the black bracket. This side view shows the <strong>gap between them</strong>. Move the slider to see the bracket lean while the axle stays in place.</p>
+ <div class="measures"><div><output id="shaftDistance" for="leanSlide"></output><span>Plate to bare axle</span></div><div><output id="postDistance" for="leanSlide"></output><span>Plate to white post</span></div></div>
+ <div class="caps"><label for="leanSlide">Manual neck lean</label><output id="angleValue" for="leanSlide"></output></div>
+ <input type="range" id="leanSlide" min="-8" max="8" step=".125" value="0">
+ <div class="angleStops"><button data-angle="-8">−8°</button><button data-angle="0">Home</button><button data-angle="8">+8°</button></div>
+ <div class="row"><button class="bright" id="demoProfile" aria-pressed="false">▶ Replay lean</button><button id="oldPart" aria-pressed="false">V6 outline</button><button id="xray" aria-pressed="false">Inside plate</button></div>
+ <p id="sectionHint" aria-live="polite">The black plate and servo hang from the green drum. The rod passes through the white post behind them.</p>
+ <a href="../index.html#Bracket&inspection&drives&replay">See the movement in 3D ↗</a>
+ <details class="detail"><summary>How the distances were calculated</summary><p>These distances come from the actual model surfaces at 129 lean settings, every ⅛ degree. They describe this reconstruction. The hand motion in the video sets the timing, and the pivot below the collar is estimated.</p><p>This drawing combines parallel sections through the center shaft, servo, left plate and axle post. The muted green silhouette behind them shows the rest of the drum and sleeve. The two endpoints of the gold line are the nearest edge of the black plate and the surface of the shoulder axle. The V6 outline shows the earlier plate, tab and short tie in their home position. The colored overlay is for comparison only.</p></details>
+</div>
+</section>
+<div class="split">
+<article><div class="label">01 &nbsp; / &nbsp; Shoulder</div><h3>Follow the silver rod</h3><p>In the straight-on view, the rod disappears behind the bracket. The side view reveals the plate’s two holes and three fasteners. The old model put a projecting pivot here. The new plate stops short of the rod.</p><a href="../index.html#Bracket&drives&inspection">Orbit the bracket ↗</a></article>
+<article><div class="label">02 &nbsp; / &nbsp; Neck turn</div><h3>Watch the collar screw</h3><p>At 00:08–00:11 the screw and the cutout in the lower silver disc travel together. The black case and the two holes in the front clamp stay with the bracket. The polished shaft rises through the shelf toward the head.</p><a href="../index.html#NeckDrive&drives&inspection&replay">Replay the collar turn ↗</a></article>
+<article><div class="label">03 &nbsp; / &nbsp; Hand movement</div><h3>Use the four stops as a reference</h3><p>At 00:53–00:59 a hand moves the green neck. The two small screws approach the four collars on the axle twice. The sleeve, bracket and case lean together. The simulation treats this as a manual adjustment with an estimated pivot and range.</p><a href="../index.html#Axle&drives&inspection&replay">Replay the lean from behind ↗</a></article>
+</div>
+
+</main>
+<footer><p>Both renders use the same lens, orientation and crop for each exposure. The three-dimensional fits use visible landmarks. The hidden receiver, upper hinge and motion angles are estimates. All clearances describe the virtual assembly. No physical travel was measured.</p><div class="footerlinks"><a href="../index.html#match/chest-screen">Screenshot angle ↗</a><a href="../index.html#match/chest-A020">Early assembly ↗</a></div></footer>
+<script>
+const info={"chest-screen":{"aspect":[1108,876],"chest":[0.47,0.4,0.65,0.63],"side":"Front oblique","name":"The old axle joint","notes":"V6 showed a projecting tab and pivot pin. V7 removes both and places the shaft stop next to the white post. This camera matches a cropped screen view of V6.","kind":"Screenshot","caption":"V6 crop"},"chest-A020":{"aspect":[1428,1071],"chest":[0.482,0.524,0.32,0.56],"side":"Front","name":"Before the axle","notes":"The motor, clamp and dark yoke are already in place without the shoulder beam, chains or white posts. This view hides the later shoulder assembly in both models. The old tabs are still visible.","kind":"Photo","caption":"P10-A020"},"chest-A027":{"aspect":[1428,1071],"chest":[0.486,0.38,0.38,0.62],"side":"Front","name":"Installed assembly","notes":"Follow the two shaft sections from the sprockets toward the center. The rod passes behind the clamp. The two-socket clamp, shelf and projecting studs are visible here.","kind":"Photo","caption":"P10-A027"},"chest-0254":{"aspect":[540,960],"chest":[0.41,0.38,0.82,0.61],"side":"Front","name":"Collar moves left","notes":"The socket on the collar is left of the polished shaft. Follow the lower cutout against the two fixed front bores.","kind":"Frame","caption":"00:08.47","frame":254},"chest-0270":{"aspect":[540,960],"chest":[0.41,0.39,0.82,0.59],"side":"Front","name":"Collar returns","notes":"The collar screw and lower cutout move across the frame. The two bores in the clamp keep their spacing.","kind":"Frame","caption":"00:09.00","frame":270},"chest-0288":{"aspect":[540,960],"chest":[0.45,0.41,0.83,0.6],"side":"Front","name":"Turn and coupling","notes":"The collar and notched lower disc turn together. The upper bearing, cheek plates and case stay with the dark green drum. The right shaft continues behind the plate.","kind":"Frame","caption":"00:09.60","frame":288},"chest-0309":{"aspect":[540,960],"chest":[0.41,0.35,0.82,0.56],"side":"Front","name":"Turn reverses","notes":"The screw comes back across the polished shaft. Compare the small lower cutout to the fixed mark on the upper race.","kind":"Frame","caption":"00:10.30","frame":309},"chest-0330":{"aspect":[540,960],"chest":[0.43,0.356,0.86,0.58],"side":"Front","name":"Second excursion","notes":"The coupling reverses again. The holes in the dark side plate belong to the bracket itself.","kind":"Frame","caption":"00:11.00","frame":330},"chest-0352":{"aspect":[540,960],"chest":[0.34,0.315,0.66,0.58],"side":"Front oblique","name":"Edge of the yoke","notes":"The side fixing and the front edge of the clamp replace the projecting pivot. The recording includes camera movement.","kind":"Frame","caption":"00:11.73","frame":352},"chest-1230":{"aspect":[540,960],"chest":[0.49,0.676,0.84,0.35],"side":"Front","name":"Whole chest","notes":"The wide view checks the center drive against the chest opening and the two chain wheels. The head and cabinet are outside this fit.","kind":"Frame","caption":"00:41.00","frame":1230},"chest-1375":{"aspect":[540,960],"chest":[0.38,0.31,0.76,0.61],"side":"Low oblique","name":"Bare side plate","notes":"Three bright fasteners, two dark holes and a tapered lower edge are visible. The rod runs behind the plate. The servo label is upside down.","kind":"Frame","caption":"00:45.84","frame":1375},"chest-1475":{"aspect":[540,960],"chest":[0.29,0.313,0.58,0.55],"side":"Opposite side","name":"Opposite cheek","notes":"This angle reveals the short bolt head beside the shaft, the open yoke and the clamp under the coupling. The motor projects toward the rear.","kind":"Frame","caption":"00:49.17","frame":1475},"chest-1620":{"aspect":[540,960],"chest":[0.397,0.667,0.61,0.43],"side":"Rear","name":"Opening above the rod","notes":"Look for two screw heads on the green shell and four collars on the rod. The lower lip opens up above the rod when the neck is moved by hand.","kind":"Frame","caption":"00:54.00","frame":1620},"chest-1656":{"aspect":[540,960],"chest":[0.31,0.656,0.62,0.42],"side":"Rear","name":"Opening narrows","notes":"The green lip drops toward the rod and the motor rises in the opening between the posts. The white posts and collars stay on the shoulder assembly.","kind":"Frame","caption":"00:55.20","frame":1656},"chest-1680":{"aspect":[540,960],"chest":[0.411,0.66,0.75,0.44],"side":"Rear","name":"Second opening","notes":"The gap opens again. The rear cable loop follows the drum. The range is an estimate from the image, with no measured angle scale.","kind":"Frame","caption":"00:56.00","frame":1680},"chest-1728":{"aspect":[540,960],"chest":[0.32,0.68,0.64,0.415],"side":"Rear","name":"Second return","notes":"The green screw pair approaches the line through the four stop collars a second time. This is a hand movement, separate from the turn servo.","kind":"Frame","caption":"00:57.60","frame":1728}},path='../previews/',app='../index.html';
+const $=x=>document.getElementById(x),pct=x=>(100*x)+'%',seq=['1375','1475','screen','A020','A027','1230','0254','0270','0288','0309','0330','0352','1620','1656','1680','1728'].map(k=>'chest-'+k);
+let key='',full=false;
+function framing(v){
+ const [W,H]=v.aspect,[cx,cy,boxWidth,boxHeight]=v.chest;
+ const target=full?W/H:Math.min(1.55,Math.max(.85,boxWidth*W/(boxHeight*H)));
+ const width=full?1:Math.min(1,Math.max(boxWidth,target*boxHeight*H/W),target*H/W);
+ const height=full?1:width*W/(target*H),clamp=(x,t)=>Math.max(0,Math.min(1-t,x-t/2));
+ const css={'--x':pct(-clamp(cx,width)/width),'--y':pct(-clamp(cy,height)/height),'--w':pct(1/width),'--h':pct(1/height),'--shape':String(target),'--aspect':String(target)};
+ for(const [n,x] of Object.entries(css))document.body.style.setProperty(n,x);
+ document.body.classList.toggle('wide',full);
+}
+function fill(id,url){
+ const f=$(id);if(!f)return;
+ const img=f.querySelector('img');if(img.getAttribute('src')!==url)img.src=url;
+ f.querySelector('a').href=url;
+}
+function put(text,el){$(el).textContent=text}
+function label(text){return text.replace('chest-','')}
+function changeWide(){full=!full;$('wide').setAttribute('aria-pressed',full);$('wide').textContent=full?'Detail':'Full frame';refresh()}
+function refresh(){
+
+ const v=info[key];framing(v);
+
+ fill('old',path+'previous/'+key+'.webp');fill('new',path+'chest/'+key+'.webp');
+ put(v.caption+'   /   '+v.side,'eyebrow');put(v.name,'heading');put(v.notes,'notes');
+ $('method').innerHTML=key==='chest-screen'?'<b>Camera check.</b> Sixteen landmarks on the earlier model set the camera, with a median offset of 1.7 pixels in the 1,108 × 876 crop. The overlay label is hidden here.':
+ key==='chest-A020'?'<b>Assembly sequence.</b> The later shoulder assembly is hidden in both renders. The drive is in place in the early photograph.':
+ '<b>Same camera.</b> '+(v.kind==='Frame'?'Frame '+v.frame+' · ':'')+v.side+'. '+('The reference media stay in the local archive. Open the 3D match to drag a divider across the two versions.');
+ $('launch').href=app+'#match/'+key;$('launch').textContent='Match in 3D ↗';
+}
+function go(k,update=true){
+ if(!seq.includes(k))k=seq[0];
+
+ key=k;$('list').value=key;put((seq.indexOf(key)+1)+' / 16','count');
+ const active=$('rail').children[seq.indexOf(key)];
+ for(const b of $('rail').children)b.setAttribute('aria-pressed',b===active);
+ if(active.offsetLeft<$('rail').scrollLeft||active.offsetLeft+active.offsetWidth>$('rail').scrollLeft+$('rail').clientWidth)$('rail').scrollLeft=active.offsetLeft-$('rail').clientWidth/2;
+ if(update)history.replaceState(null,'','#'+key);refresh();
+}
+function shift(n){go(seq[(seq.indexOf(key)+n+seq.length)%seq.length])}
+for(const k of seq){
+ const v=info[k],o=new Option(v.caption+'  ·  '+v.name,k);
+ $('list').add(o);
+ const b=document.createElement('button'),i=document.createElement('img');
+ i.alt='';i.src=path+'chest/'+k+'.webp';
+ i.style.objectPosition=pct(v.chest[0])+' '+pct(v.chest[1]);
+ b.append(i,document.createTextNode(v.caption));b.title=v.name;b.onclick=()=>go(k);$('rail').append(b);
+}
+$('list').onchange=()=>go($('list').value);$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('wide').onclick=changeWide;
+
+function atHash(){const k=location.hash.substring(1);if(k==='section'){if(!key)go(seq[0],false);requestAnimationFrame(()=>$('section').scrollIntoView());return}if(k==='turn'||k==='lean'||k==='new'||k==='old')scrollTo(0,0);go(k,false)}
+window.onhashchange=atHash;
+window.onkeydown=e=>{
+ if($('section').contains(document.activeElement)||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const d=e.key==='ArrowRight'?1:-1;e.preventDefault();shift(d)}
+
+};
+(()=>{
+ const {home,prior,pivot,shade}={"shade":[[[-41.65,-19.048],[-73.822,-20.692],[-74.332,-10.704],[-38.978,-8.898],[-38.468,-18.886],[-35.65,-18.742],[-35.65,-11.918],[-35.158,-12.062],[-36.68,-11.616],[-36.342,-10.464],[-35.598,-10.056],[-35.264,-10.154],[-36.002,-10.564],[-35.262,-10.154],[48.578,-34.626],[54.608,-36.388],[55.016,-37.132],[54.68,-38.284],[54.694,-70.0],[54.0,-70.0],[54.0,-73.0],[51.8,-73.0],[40.228,-105.1],[39.852,-104.932],[35.462,-114.69],[33.066,-113.648],[32.374,-113.674],[31.58,-113.948],[30.58,-114.552],[29.444,-115.566],[28.57,-116.656],[27.746,-118.126],[-5.762,-192.59],[-6.212,-193.95],[-6.466,-195.55],[-6.452,-196.858],[-6.184,-198.178],[-5.842,-198.902],[-5.474,-199.314],[-3.112,-200.41],[-5.288,-205.244],[-6.144,-206.174],[-7.102,-206.84],[-8.706,-206.994],[-17.56,-203.012],[-66.322,-181.068],[-67.27,-179.764],[-67.406,-178.606],[-67.278,-177.348],[-65.104,-172.514],[-62.708,-173.556],[-62.174,-173.558],[-61.396,-173.332],[-60.39,-172.772],[-59.406,-171.964],[-58.488,-170.93],[-57.618,-169.556],[-23.884,-94.622],[-23.43,-93.252],[-23.176,-91.654],[-23.21,-90.15],[-23.454,-89.036],[-23.804,-88.294],[-24.168,-87.89],[-26.53,-86.794],[-22.222,-77.218],[-26.61,-75.844],[-37.8,-73.0],[-40.0,-73.0],[-40.0,-70.0],[-68.5,-70.0],[-68.5,-61.5],[-35.65,-61.5],[-35.65,-28.4],[-38.8,-28.4],[-39.1,-23.35],[-40.9,-21.6],[-41.65,-21.1],[-41.65,-19.048]],[[-15.216,-98.786],[-48.622,-173.022],[-49.006,-174.152],[-49.168,-175.284],[-49.04,-176.908],[-48.476,-178.494],[-47.51,-179.876],[-46.756,-180.572],[-46.09,-181.026],[-22.602,-191.638],[-21.61,-191.958],[-20.504,-192.118],[-19.444,-192.084],[-18.636,-191.936],[-17.054,-191.302],[-16.278,-190.78],[-15.578,-190.14],[-15.002,-189.43],[-14.524,-188.624],[18.936,-114.282],[19.358,-113.074],[19.528,-111.876],[19.4,-110.296],[18.824,-108.69],[17.9,-107.362],[16.628,-106.288],[15.82,-105.85],[-7.29,-95.468],[-8.584,-95.14],[-9.678,-95.082],[-10.79,-95.216],[-11.96,-95.59],[-13.056,-96.196],[-13.888,-96.884],[-14.64,-97.774],[-15.216,-98.786]],[[37.092,-103.764],[37.118,-103.702],[36.228,-105.632],[37.092,-103.764]]],"home":[{"name":"Left upper fixed cheek","offset":67.5,"contours":[[[17.0,-101.0],[12.0,-106.0],[-8.0,-106.0],[-24.0,-106.5],[-38.0,-106.5],[-38.0,-103.0],[-34.0,-95.0],[-10.0,-84.0],[12.0,-84.0],[17.0,-89.0],[17.0,-101.0]],[[0.82,-94.0],[0.911,-94.965],[1.179,-95.896],[1.617,-96.761],[2.208,-97.529],[2.931,-98.173],[3.762,-98.672],[4.672,-99.007],[5.627,-99.167],[6.596,-99.146],[7.544,-98.944],[8.438,-98.57],[9.247,-98.036],[9.942,-97.361],[10.499,-96.568],[10.898,-95.685],[11.126,-94.743],[11.175,-93.775],[11.043,-92.816],[10.734,-91.897],[10.259,-91.052],[9.636,-90.31],[8.885,-89.698],[8.033,-89.236],[7.11,-88.94],[6.148,-88.822],[5.181,-88.885],[4.243,-89.127],[3.366,-89.54],[2.581,-90.108],[1.916,-90.813],[1.394,-91.629],[1.033,-92.529],[0.846,-93.48],[0.82,-94.0]]]},{"name":"Drilled mounting pad","offset":67.5,"contours":[[[-31.751,-111.084],[-29.744,-112.055],[-29.642,-112.349],[-31.343,-115.852],[-31.637,-115.954],[-33.65,-114.98],[-31.751,-111.084]],[[-37.269,-108.413],[-35.262,-109.385],[-37.14,-113.291],[-39.152,-112.317],[-39.255,-112.022],[-37.563,-108.516],[-37.269,-108.413]]]},{"name":"Left seat wedge","offset":67.5,"contours":[[[-36.706,-106.5],[-30.306,-106.5],[-30.306,-111.783],[-36.706,-108.686],[-36.706,-106.5]]]},{"name":"Left neck bush","offset":67.5,"contours":[[[6.0,-88.88],[6.959,-88.971],[7.884,-89.239],[8.743,-89.677],[9.504,-90.267],[10.141,-90.989],[10.632,-91.819],[10.959,-92.725],[11.11,-93.676],[11.08,-94.639],[10.87,-95.58],[10.488,-96.464],[9.947,-97.261],[9.266,-97.943],[8.47,-98.485],[7.586,-98.868],[6.646,-99.079],[5.683,-99.11],[4.731,-98.96],[3.824,-98.635],[2.995,-98.145],[2.271,-97.509],[1.68,-96.748],[1.242,-95.89],[0.972,-94.966],[0.88,-94.007],[0.969,-93.047],[1.237,-92.122],[1.673,-91.263],[2.263,-90.501],[2.984,-89.862],[3.813,-89.371],[4.719,-89.043],[5.354,-88.921],[6.0,-88.88]],[[6.0,-89.91],[5.144,-90.001],[4.326,-90.268],[3.582,-90.701],[2.945,-91.28],[2.444,-91.98],[2.1,-92.769],[1.928,-93.612],[1.937,-94.473],[2.126,-95.313],[2.487,-96.094],[3.003,-96.783],[3.652,-97.349],[4.405,-97.766],[5.228,-98.017],[6.086,-98.089],[6.94,-97.981],[7.752,-97.696],[8.487,-97.247],[9.111,-96.655],[9.598,-95.945],[9.925,-95.149],[10.079,-94.302],[10.052,-93.442],[9.845,-92.606],[9.468,-91.832],[8.938,-91.154],[8.277,-90.602],[7.516,-90.201],[6.687,-89.968],[6.345,-89.925],[6.0,-89.91]]]},{"name":"Windowed neck sleeve","offset":0.25,"contours":[[[36.305,-103.336],[39.862,-104.936],[36.569,-112.254],[35.471,-114.694],[31.914,-113.093],[36.305,-103.336]],[[-22.147,-77.032],[-18.591,-78.632],[-21.884,-85.951],[-22.982,-88.39],[-26.538,-86.79],[-22.147,-77.032]],[[-9.428,-202.284],[-7.973,-201.732],[-6.66,-198.814],[-3.103,-200.414],[-5.278,-205.247],[-6.136,-206.178],[-7.093,-206.843],[-8.698,-206.998],[-13.845,-204.682],[-12.204,-201.034],[-9.428,-202.284]],[[-61.556,-174.111],[-62.869,-177.029],[-62.453,-178.125],[-62.317,-178.483],[-48.318,-184.783],[-47.771,-189.416],[-66.33,-181.064],[-67.278,-179.76],[-67.415,-178.602],[-67.287,-177.343],[-65.112,-172.51],[-61.556,-174.111]],[[-23.427,-195.984],[-19.417,-197.789],[-20.648,-200.524],[-21.058,-201.436],[-27.257,-198.647],[-23.427,-195.984]]]},{"name":"Upper bearing seat","offset":0.25,"contours":[[[-9.742,-195.563],[-7.148,-196.73],[-9.61,-202.202],[-12.204,-201.034],[-9.742,-195.563]],[[-62.135,-178.565],[-59.673,-173.094],[-48.799,-177.987],[-51.261,-183.459],[-62.135,-178.565]],[[-39.634,-188.691],[-37.172,-183.219],[-16.955,-192.317],[-19.417,-197.789],[-39.634,-188.691]]]},{"name":"Receiver collar","offset":0.25,"contours":[[[-28.443,-198.113],[-23.509,-200.334],[-23.439,-200.519],[-24.391,-202.634],[-24.576,-202.704],[-29.51,-200.484],[-28.443,-198.113]],[[-51.519,-187.729],[-46.585,-189.949],[-47.652,-192.32],[-52.586,-190.1],[-52.656,-189.915],[-51.704,-187.799],[-51.519,-187.729]]]},{"name":"Receiver boss","offset":0.25,"contours":[[[-47.606,-192.341],[-46.539,-189.97],[-28.489,-198.092],[-29.556,-200.463],[-47.606,-192.341]]]},{"name":"Drum shoulder","offset":0.25,"contours":[[[38.999,-70.0],[54.0,-70.0],[54.0,-73.0],[38.999,-73.0],[38.999,-70.0]],[[-24.999,-73.0],[-40.0,-73.0],[-40.0,-70.0],[-24.999,-70.0],[-24.999,-73.0]]]},{"name":"Upper drum flange","offset":0.25,"contours":[[[-44.405,-61.5],[-39.099,-61.5],[-39.099,-70.0],[-44.405,-70.0],[-44.405,-61.5]],[[-55.795,-70.0],[-68.5,-70.0],[-68.5,-61.5],[-55.795,-61.5],[-55.795,-70.0]]]},{"name":"Left drum ear","offset":51.5,"contours":[[[-4.0,-98.0],[-4.0,-73.0],[16.0,-73.0],[16.0,-98.0],[12.0,-103.0],[-0.0,-103.0],[-4.0,-98.0]],[[1.86,-94.0],[1.951,-94.861],[2.218,-95.685],[2.652,-96.435],[3.231,-97.078],[3.932,-97.587],[4.724,-97.938],[5.571,-98.118],[6.437,-98.117],[7.284,-97.936],[8.074,-97.583],[8.774,-97.073],[9.353,-96.428],[9.785,-95.678],[10.051,-94.854],[10.14,-93.992],[10.048,-93.131],[9.778,-92.308],[9.344,-91.559],[8.763,-90.917],[8.061,-90.409],[7.269,-90.059],[6.421,-89.882],[5.555,-89.884],[4.709,-90.066],[3.919,-90.421],[3.22,-90.932],[2.642,-91.578],[2.212,-92.329],[1.947,-93.154],[1.882,-93.575],[1.86,-94.0]]]},{"name":"Left neck journal","offset":51.5,"contours":[[[2.0,-94.0],[2.091,-93.154],[2.358,-92.346],[2.791,-91.612],[3.369,-90.987],[4.065,-90.499],[4.85,-90.169],[5.687,-90.012],[6.538,-90.036],[7.364,-90.24],[8.129,-90.614],[8.797,-91.141],[9.339,-91.797],[9.729,-92.554],[9.951,-93.375],[9.994,-94.226],[9.855,-95.065],[9.543,-95.857],[9.07,-96.565],[8.457,-97.156],[7.734,-97.605],[6.932,-97.89],[6.088,-97.999],[5.24,-97.927],[4.426,-97.677],[3.684,-97.261],[3.046,-96.697],[2.542,-96.011],[2.195,-95.234],[2.02,-94.401],[2.005,-94.201],[2.0,-94.0]]]},{"name":"Inclined drum adapter","offset":0.25,"contours":[[[-22.512,-76.868],[-37.799,-73.0],[-18.699,-73.0],[-14.852,-80.315],[-22.512,-76.868]],[[32.699,-73.0],[51.799,-73.0],[40.226,-105.1],[32.566,-101.653],[32.699,-73.0]]]},{"name":"Angled neck fairing","offset":0.25,"contours":[[[52.581,-37.671],[54.693,-38.287],[54.693,-70.0],[52.493,-70.0],[52.581,-37.671]],[[-35.65,-70.0],[-35.65,-11.917],[-34.581,-12.229],[-34.493,-70.0],[-35.65,-70.0]]]},{"name":"Fairing lip","offset":0.25,"contours":[[[54.693,-38.287],[51.717,-37.419],[52.095,-36.123],[52.221,-35.691],[54.621,-36.391],[55.029,-37.135],[54.693,-38.287]],[[-33.212,-10.754],[-33.717,-12.481],[-36.693,-11.613],[-36.356,-10.461],[-35.612,-10.053],[-33.212,-10.754]]]},{"name":"Socket return","offset":0.25,"contours":[[[37.825,-31.488],[52.221,-35.691],[51.717,-37.419],[37.32,-33.216],[37.825,-31.488]]]},{"name":"Recess floor","offset":0.25,"contours":[[[13.646,-34.015],[14.655,-30.559],[37.693,-37.284],[36.685,-40.74],[13.646,-34.015]]]},{"name":"Drum shelf foot","offset":0.25,"contours":[[[-41.65,-21.1],[-41.65,-19.048],[-35.65,-18.742],[-35.65,-28.4],[-38.8,-28.4],[-39.1,-23.35],[-40.9,-21.6],[-41.65,-21.1]]]},{"name":"Guide collar","offset":0.25,"contours":[[[-48.843,-19.416],[-42.786,-19.106],[-42.534,-19.334],[-42.142,-26.994],[-42.37,-27.246],[-48.428,-27.555],[-48.843,-19.416]],[[-62.114,-20.094],[-56.057,-19.784],[-55.641,-27.924],[-61.698,-28.233],[-61.95,-28.006],[-62.342,-20.346],[-62.114,-20.094]]]},{"name":"Polished front guide","offset":0.25,"contours":[[[-57.126,1.539],[-49.953,1.905],[-40.3,-187.032],[-40.307,-187.503],[-40.375,-187.969],[-40.504,-188.422],[-40.691,-188.855],[-40.934,-189.259],[-41.227,-189.629],[-41.567,-189.957],[-41.948,-190.238],[-42.102,-190.332],[-42.364,-190.468],[-42.813,-190.643],[-43.307,-190.76],[-43.704,-190.795],[-44.102,-190.801],[-44.606,-190.734],[-45.07,-190.606],[-45.345,-190.498],[-45.508,-190.42],[-45.915,-190.179],[-46.287,-189.887],[-46.616,-189.55],[-46.899,-189.172],[-47.129,-188.761],[-47.303,-188.323],[-47.419,-187.867],[-47.473,-187.399],[-57.126,1.539]]]},{"name":"Bottom hub","offset":0.25,"contours":[[[-67.519,1.008],[-67.633,3.235],[-39.674,4.663],[-39.56,2.436],[-67.519,1.008]]]},{"name":"Scalloped drive flange","offset":0.25,"contours":[[[-62.412,6.556],[-39.829,7.71],[-39.674,4.663],[-62.257,3.51],[-62.412,6.556]]]},{"name":"Spindle","offset":0.25,"contours":[[[-59.666,6.696],[-60.052,14.256],[-48.338,14.855],[-47.952,7.295],[-59.666,6.696]]]},{"name":"Ribbed neck housing","offset":6.2,"contours":[[[-62.384,14.137],[-64.328,52.187],[-28.097,54.038],[-26.154,15.988],[-62.384,14.137]]]},{"name":"End cap","offset":6.2,"contours":[[[-26.154,15.988],[-26.858,29.77],[-25.06,29.862],[-24.356,16.08],[-26.154,15.988]]]},{"name":"Base cap","offset":6.2,"contours":[[[-27.878,49.744],[-28.097,54.038],[-26.3,54.13],[-26.08,49.836],[-27.878,49.744]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-26.867,29.945],[-26.971,31.992],[-25.173,32.084],[-25.069,30.037],[-26.867,29.945]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-27.08,34.119],[-27.184,36.167],[-25.387,36.259],[-25.282,34.211],[-27.08,34.119]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-27.293,38.294],[-27.398,40.341],[-25.6,40.433],[-25.495,38.386],[-27.293,38.294]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-27.506,42.469],[-27.611,44.516],[-25.813,44.608],[-25.709,42.56],[-27.506,42.469]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-27.72,46.643],[-27.824,48.69],[-26.027,48.782],[-25.922,46.735],[-27.72,46.643]]]},{"name":"End cap","offset":6.2,"contours":[[[-64.182,14.045],[-64.886,27.827],[-63.088,27.919],[-62.384,14.137],[-64.182,14.045]]]},{"name":"Base cap","offset":6.2,"contours":[[[-65.906,47.801],[-66.126,52.096],[-64.328,52.187],[-64.109,47.893],[-65.906,47.801]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-64.895,28.002],[-65.0,30.049],[-63.202,30.141],[-63.097,28.094],[-64.895,28.002]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-65.108,32.177],[-65.213,34.224],[-63.415,34.316],[-63.311,32.268],[-65.108,32.177]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-65.321,36.351],[-65.426,38.398],[-63.628,38.49],[-63.524,36.443],[-65.321,36.351]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-65.535,40.526],[-65.639,42.573],[-63.842,42.665],[-63.737,40.618],[-65.535,40.526]]]},{"name":"Housing fin","offset":6.2,"contours":[[[-65.748,44.7],[-65.853,46.748],[-64.055,46.839],[-63.95,44.792],[-65.748,44.7]]]},{"name":"Front servo lug","offset":6.2,"contours":[[[-68.137,25.488],[-64.775,25.66],[-64.661,23.413],[-64.622,22.664],[-67.984,22.492],[-68.137,25.488]],[[-70.449,22.366],[-73.471,22.212],[-73.585,24.459],[-73.624,25.208],[-70.602,25.362],[-70.449,22.366]]]},{"name":"Bored drive shelf","offset":0.25,"contours":[[[-48.723,-9.397],[-38.978,-8.899],[-38.468,-18.886],[-48.213,-19.384],[-48.723,-9.397]],[[-56.687,-19.816],[-73.822,-20.692],[-74.332,-10.705],[-57.197,-9.829],[-56.687,-19.816]]]},{"name":"Top hub","offset":0.25,"contours":[[[-49.518,1.257],[-40.564,1.714],[-40.417,1.582],[-39.979,-7.007],[-40.111,-7.154],[-49.065,-7.612],[-49.518,1.257]],[[-66.446,0.392],[-57.492,0.849],[-57.039,-8.019],[-65.993,-8.476],[-66.14,-8.344],[-66.579,0.245],[-66.446,0.392]]]},{"name":"Coupling split","offset":0.25,"contours":[[[-49.452,1.931],[-40.778,2.374],[-40.631,2.241],[-40.612,1.852],[-40.744,1.705],[-49.418,1.262],[-49.452,1.931]],[[-66.3,1.07],[-57.626,1.513],[-57.592,0.844],[-66.266,0.401],[-66.413,0.534],[-66.433,0.923],[-66.3,1.07]]]},{"name":"Yoke side cheek","offset":24.5,"contours":[[[-73.864,-18.892],[-75.813,19.259],[-74.865,20.308],[-38.063,22.188],[-37.91,19.192],[-34.201,6.365],[-33.028,-16.605],[-33.975,-17.655],[-73.024,-19.65],[-73.864,-18.892]],[[-38.719,-13.592],[-38.597,-14.207],[-38.305,-14.762],[-37.867,-15.211],[-37.319,-15.517],[-36.707,-15.654],[-36.081,-15.611],[-35.493,-15.392],[-34.992,-15.014],[-34.619,-14.509],[-34.406,-13.919],[-34.37,-13.293],[-34.513,-12.682],[-34.824,-12.137],[-35.278,-11.704],[-35.836,-11.418],[-36.453,-11.302],[-37.077,-11.367],[-37.657,-11.607],[-38.144,-12.002],[-38.499,-12.52],[-38.691,-13.117],[-38.719,-13.592]],[[-63.428,-4.641],[-63.299,-5.378],[-62.998,-6.064],[-62.541,-6.657],[-61.955,-7.124],[-61.274,-7.436],[-60.538,-7.576],[-59.79,-7.535],[-59.074,-7.316],[-58.431,-6.932],[-57.899,-6.404],[-57.509,-5.765],[-57.284,-5.051],[-57.237,-4.303],[-57.37,-3.566],[-57.676,-2.883],[-58.137,-2.293],[-58.726,-1.83],[-59.409,-1.523],[-60.146,-1.388],[-60.893,-1.434],[-61.608,-1.657],[-62.248,-2.046],[-62.777,-2.577],[-63.162,-3.219],[-63.383,-3.935],[-63.428,-4.641]]]},{"name":"Lower bridge","offset":19,"contours":[[[-75.341,10.017],[-75.864,20.257],[-38.063,22.188],[-37.54,11.948],[-75.341,10.017]]]},{"name":"Machined clamp","offset":0.25,"contours":[[[-47.858,14.879],[-37.716,15.397],[-37.553,12.201],[-47.695,11.683],[-47.858,14.879]],[[-60.368,11.036],[-64.019,10.849],[-64.141,13.246],[-64.182,14.045],[-60.532,14.232],[-60.368,11.036]]]},{"name":"Scalloped clamp face","offset":0.25,"contours":[[[-73.679,20.369],[-64.529,20.836],[-64.019,10.849],[-73.169,10.382],[-73.679,20.369]]]},{"name":"Clamp ear","offset":6.2,"contours":[[[-76.273,16.509],[-76.463,20.227],[-64.529,20.836],[-64.339,17.119],[-76.273,16.509]],[[-64.275,15.865],[-64.019,10.849],[-75.953,10.24],[-76.209,15.255],[-64.275,15.865]]]},{"name":"Clamp toe","offset":6.2,"contours":[[[-73.317,20.387],[-73.411,22.215],[-67.119,22.536],[-65.022,22.644],[-64.928,20.816],[-73.317,20.387]]]},{"name":"Clamp stud","offset":6.2,"contours":[[[-70.227,22.378],[-70.38,25.374],[-68.864,25.451],[-68.359,25.477],[-68.206,22.481],[-70.227,22.378]]]},{"name":"Clamp screw cap","offset":6.2,"contours":[[[-72.371,25.968],[-72.487,28.24],[-66.555,28.543],[-66.439,26.271],[-72.371,25.968]]]},{"name":"Turn bearing","offset":0.25,"contours":[[[-57.498,-214.0],[-57.498,-210.0],[-30.502,-210.0],[-30.502,-214.0],[-57.498,-214.0]]]},{"name":"Turn column","offset":0.25,"contours":[[[-63.698,-234.7],[-62.698,-233.7],[-55.3,-233.7],[-53.976,-229.319],[-52.656,-224.949],[-51.825,-222.2],[-53.268,-222.2],[-53.206,-222.0],[-54.597,-222.0],[-54.597,-221.5],[-53.997,-221.5],[-53.997,-218.0],[-56.698,-217.0],[-56.698,-214.0],[-31.302,-214.0],[-31.302,-217.0],[-34.003,-218.0],[-34.003,-221.5],[-33.403,-221.5],[-33.403,-222.0],[-34.794,-222.0],[-34.732,-222.2],[-36.175,-222.2],[-35.344,-224.949],[-34.024,-229.319],[-32.7,-233.7],[-25.302,-233.7],[-24.302,-234.7],[-24.302,-237.0],[-24.002,-240.0],[-25.502,-242.0],[-62.498,-242.0],[-63.998,-240.0],[-63.698,-237.0],[-63.698,-234.7]]]},{"name":"Stationary arbor support","offset":24.5,"contours":[[[-9.0,80.0],[-8.91,81.111],[-8.796,81.604],[-8.585,82.161],[-8.425,82.457],[-8.0,83.0],[-7.435,83.439],[-7.161,83.585],[-6.604,83.796],[-5.747,83.961],[-5.0,84.0],[9.0,84.0],[10.111,83.91],[10.604,83.796],[11.161,83.585],[11.818,83.167],[12.0,83.0],[12.425,82.457],[12.585,82.161],[12.796,81.604],[12.961,80.747],[13.0,80.0],[13.0,-8.0],[12.91,-9.111],[12.796,-9.604],[12.585,-10.161],[12.425,-10.457],[12.0,-11.0],[11.435,-11.439],[11.161,-11.585],[10.604,-11.796],[9.747,-11.961],[9.0,-12.0],[-5.0,-12.0],[-6.111,-11.91],[-6.604,-11.796],[-7.161,-11.585],[-7.818,-11.167],[-8.0,-11.0],[-8.425,-10.457],[-8.585,-10.161],[-8.796,-9.604],[-8.961,-8.747],[-9.0,-8.0],[-9.0,80.0]],[[-5.2,0.0],[-5.109,-0.967],[-4.841,-1.9],[-4.403,-2.766],[-3.812,-3.537],[-3.088,-4.184],[-2.256,-4.685],[-1.346,-5.023],[-0.389,-5.185],[0.582,-5.167],[1.532,-4.969],[2.429,-4.598],[3.242,-4.066],[3.941,-3.392],[4.503,-2.601],[4.908,-1.718],[5.142,-0.776],[5.196,0.194],[5.07,1.156],[4.767,2.079],[4.297,2.928],[3.678,3.676],[2.93,4.296],[2.081,4.766],[1.158,5.069],[0.196,5.196],[-0.774,5.142],[-1.716,4.909],[-2.599,4.504],[-3.391,3.942],[-4.065,3.243],[-4.597,2.431],[-4.968,1.534],[-5.167,0.584],[-5.2,0.0]]]},{"name":"Arbor support bushing","offset":24.5,"contours":[[[-5.06,0.0],[-4.969,0.953],[-4.701,1.873],[-4.264,2.725],[-3.674,3.479],[-2.952,4.109],[-2.125,4.592],[-1.222,4.91],[-0.275,5.053],[0.682,5.014],[1.615,4.795],[2.489,4.405],[3.275,3.857],[3.943,3.171],[4.47,2.371],[4.837,1.487],[5.03,0.549],[5.043,-0.409],[4.876,-1.352],[4.534,-2.246],[4.029,-3.061],[3.381,-3.765],[2.611,-4.335],[1.747,-4.749],[0.821,-4.993],[-0.134,-5.058],[-1.085,-4.942],[-1.997,-4.649],[-2.837,-4.19],[-3.576,-3.58],[-4.186,-2.842],[-4.647,-2.002],[-4.941,-1.091],[-5.03,-0.549],[-5.06,0.0]],[[-4.09,0.0],[-3.999,-0.856],[-3.732,-1.674],[-3.299,-2.418],[-2.72,-3.055],[-2.02,-3.556],[-1.231,-3.9],[-0.388,-4.072],[0.473,-4.063],[1.313,-3.874],[2.094,-3.513],[2.783,-2.997],[3.349,-2.348],[3.766,-1.595],[4.017,-0.772],[4.089,0.086],[3.981,0.94],[3.696,1.752],[3.247,2.487],[2.655,3.111],[1.945,3.598],[1.149,3.925],[0.302,4.079],[-0.558,4.052],[-1.394,3.845],[-2.168,3.468],[-2.846,2.938],[-3.398,2.277],[-3.799,1.516],[-4.032,0.687],[-4.075,0.345],[-4.09,0.0]]]},{"name":"Fixed shoulder arbor","offset":24.5,"contours":[[[0.0,4.0],[0.846,3.909],[1.654,3.642],[2.388,3.209],[3.013,2.631],[3.501,1.935],[3.831,1.15],[3.988,0.313],[3.964,-0.538],[3.76,-1.364],[3.386,-2.129],[2.859,-2.797],[2.203,-3.339],[1.446,-3.729],[0.625,-3.951],[-0.226,-3.994],[-1.065,-3.855],[-1.857,-3.543],[-2.565,-3.07],[-3.156,-2.457],[-3.605,-1.734],[-3.89,-0.932],[-3.999,-0.088],[-3.927,0.76],[-3.677,1.574],[-3.261,2.316],[-2.697,2.954],[-2.011,3.458],[-1.234,3.805],[-0.401,3.98],[-0.201,3.995],[-0.0,4.0]]]}],"prior":[{"name":"Arbor clevis","offset":36.5,"contours":[[[-37.0,1.5],[-36.906,3.191],[-36.562,4.921],[-36.113,6.104],[-35.773,6.733],[-35.126,7.608],[-34.875,7.875],[-34.076,8.547],[-33.104,9.113],[-31.921,9.562],[-30.681,9.839],[-28.5,10.0],[0.5,10.0],[2.191,9.906],[3.921,9.562],[5.104,9.113],[6.089,8.538],[6.875,7.875],[7.547,7.076],[7.773,6.733],[8.113,6.104],[8.562,4.921],[8.839,3.681],[9.0,1.5],[9.0,-1.5],[8.906,-3.191],[8.562,-4.921],[8.113,-6.104],[7.773,-6.733],[7.126,-7.608],[6.875,-7.875],[6.076,-8.547],[5.104,-9.113],[3.921,-9.562],[2.681,-9.839],[0.5,-10.0],[-28.5,-10.0],[-30.191,-9.906],[-31.921,-9.562],[-33.104,-9.113],[-34.089,-8.538],[-34.875,-7.875],[-35.547,-7.076],[-35.773,-6.733],[-36.113,-6.104],[-36.562,-4.921],[-36.839,-3.681],[-37.0,-1.5],[-37.0,1.5]],[[-4.45,0.0],[-4.359,-0.893],[-4.091,-1.75],[-3.657,-2.536],[-3.073,-3.219],[-2.364,-3.77],[-1.559,-4.168],[-0.691,-4.396],[0.206,-4.445],[1.094,-4.313],[1.938,-4.006],[2.703,-3.535],[3.357,-2.921],[3.875,-2.187],[4.236,-1.365],[4.423,-0.487],[4.431,0.411],[4.258,1.292],[3.912,2.121],[3.407,2.863],[2.762,3.489],[2.006,3.972],[1.167,4.294],[0.282,4.441],[-0.616,4.407],[-1.488,4.194],[-2.3,3.81],[-3.018,3.27],[-3.613,2.598],[-4.061,1.82],[-4.344,0.968],[-4.45,0.0]]]},{"name":"Clevis tie","offset":31.5,"contours":[[[-35.1,-6.5],[-35.1,6.5],[-22.1,6.5],[-22.1,-6.5],[-35.1,-6.5]]]},{"name":"Pivot side cheek","offset":27,"contours":[[[-65.1,43.5],[-65.01,44.611],[-64.896,45.104],[-64.685,45.661],[-64.525,45.957],[-64.1,46.5],[-63.535,46.939],[-63.261,47.085],[-62.704,47.296],[-61.847,47.461],[-61.1,47.5],[-14.1,47.5],[-12.989,47.41],[-12.496,47.296],[-11.939,47.085],[-11.282,46.667],[-11.1,46.5],[-10.675,45.957],[-10.515,45.661],[-10.304,45.104],[-10.139,44.247],[-10.1,43.5],[-10.1,-4.0],[-10.19,-5.111],[-10.304,-5.604],[-10.515,-6.161],[-10.675,-6.457],[-11.1,-7.0],[-11.665,-7.439],[-11.939,-7.585],[-12.496,-7.796],[-13.353,-7.961],[-14.1,-8.0],[-61.1,-8.0],[-62.211,-7.91],[-62.704,-7.796],[-63.261,-7.585],[-63.918,-7.167],[-64.1,-7.0],[-64.525,-6.457],[-64.685,-6.161],[-64.896,-5.604],[-65.061,-4.747],[-65.1,-4.0],[-65.1,43.5]],[[-30.3,1.0],[-30.209,0.187],[-29.942,-0.587],[-29.512,-1.283],[-28.938,-1.867],[-28.251,-2.311],[-27.482,-2.593],[-26.671,-2.699],[-25.855,-2.624],[-25.077,-2.372],[-24.373,-1.955],[-23.778,-1.393],[-23.321,-0.713],[-23.024,0.049],[-22.903,0.859],[-22.962,1.675],[-23.2,2.459],[-23.604,3.171],[-24.154,3.776],[-24.824,4.246],[-25.581,4.557],[-26.388,4.694],[-27.206,4.65],[-27.994,4.428],[-28.713,4.037],[-29.329,3.498],[-29.812,2.837],[-30.137,2.086],[-30.259,1.549],[-30.3,1.0]]]}],"pivot":[6,-94]},gaps=[[42.95119,42.74732,42.5434,42.33942,42.13538,41.9313,41.72716,41.52297,41.31873,41.11445,40.91011,40.70573,40.5013,40.29682,40.09231,39.88775,39.68314,39.4785,39.27381,39.06909,38.86433,38.65953,38.45469,38.24982,38.04491,37.83997,37.635,37.43,37.22497,37.0199,36.81481,36.60969,36.40455,36.19938,35.99418,35.78896,35.58372,35.37846,35.17317,34.96787,34.76255,34.5572,34.35185,34.14647,33.94109,33.73568,33.53027,33.32484,33.1194,32.91396,32.7085,32.50304,32.29756,32.09209,31.8866,31.68112,31.47563,31.27013,31.06464,30.85915,30.65366,30.44816,30.24268,30.03719,29.83171,29.62624,29.42077,29.21531,29.00986,28.80442,28.59899,28.39357,28.18816,27.98277,27.77739,27.57203,27.36668,27.16135,26.95604,26.75075,26.54548,26.34023,26.135,25.9298,25.72462,25.51946,25.31433,25.10923,24.90416,24.69911,24.4941,24.28912,24.08417,23.87925,23.67436,23.46952,23.2647,23.05993,22.85519,22.65049,22.44583,22.24121,22.03664,21.8321,21.62761,21.42317,21.21877,21.01442,20.81011,20.60585,20.40165,20.19749,19.99339,19.78934,19.58534,19.38139,19.1775,18.97367,18.7699,18.56618,18.36252,18.15893,17.95539,17.75192,17.54851,17.34516,17.14188,16.93866,16.73552],[36.47551,36.28766,36.09979,35.91188,35.72394,35.53598,35.34799,35.15998,34.97194,34.78387,34.59578,34.40767,34.21954,34.03139,33.84321,33.65502,33.4668,33.27857,33.09033,32.90206,32.71378,32.52549,32.33718,32.14885,31.96052,31.77217,31.58381,31.39544,31.20706,31.01868,30.83028,30.64188,30.45347,30.26505,30.07663,29.88821,29.69978,29.51135,29.32291,29.13448,28.94604,28.75761,28.56917,28.38074,28.19231,28.00389,27.81546,27.62704,27.43863,27.25022,27.06182,26.87343,26.68505,26.49667,26.30831,26.11995,25.93161,25.74327,25.55495,25.36665,25.17836,24.99008,24.80182,24.61357,24.42534,24.23713,24.04894,23.86076,23.67261,23.48447,23.29636,23.10827,22.9202,22.73215,22.54413,22.35613,22.16816,21.98021,21.79229,21.6044,21.41653,21.22869,21.04089,20.85311,20.66536,20.47764,20.28996,20.10231,19.89322,19.66988,19.44638,19.22272,18.99889,18.7749,18.55075,18.32644,18.10198,17.87735,17.65257,17.42763,17.20254,16.97729,16.7519,16.52635,16.30065,16.0748,15.84881,15.62267,15.39638,15.16995,14.94337,14.71665,14.48979,14.26279,14.03565,13.80837,13.58096,13.35341,13.12572,12.8979,12.66995,12.44186,12.21365,11.9853,11.75683,11.52823,11.2995,11.07065,10.84168]],replay={"values":[8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,8.0,7.859,7.528,7.113,6.661,6.225,5.839,5.513,5.248,5.027,4.828,4.622,4.385,4.094,3.716,3.221,2.603,1.903,1.181,0.467,-0.249,-0.98,-1.718,-2.44,-3.128,-3.785,-4.413,-5.016,-5.597,-6.152,-6.662,-7.101,-7.456,-7.727,-7.918,-8.0,-8.0,-8.0,-7.99,-7.879,-7.71,-7.462,-7.112,-6.654,-6.12,-5.563,-5.025,-4.508,-3.978,-3.387,-2.693,-1.896,-1.013,-0.051,0.999,2.135,3.333,4.558,5.764,6.888,7.836,8.0,8.0,8.0,8.0,8.0,8.0,8.0,7.779,7.442,7.036,6.567,6.047,5.495,4.925,4.346,3.759,3.163,2.555,1.936,1.317,0.708,0.103,-0.509,-1.13,-1.752,-2.372,-2.987,-3.592,-4.176,-4.737,-5.271,-5.772,-6.236,-6.661,-7.043,-7.379,-7.661,-7.876,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-8.0,-7.864,-7.651,-7.377,-7.07,-6.763,-6.486,-6.258,-6.082,-5.941,-5.809,-5.655,-5.449,-5.164,-4.799,-4.38,-3.95,-3.529,-3.083,-2.562,-1.957,-1.3,-0.631,0.033,0.693,1.347,1.992,2.632,3.271,3.908,4.528,5.093,5.543,5.81,5.864,5.731,5.474,5.164,4.855,4.569,4.312,4.086,3.901,3.789],"fps":30};
+ const [px,py]=pivot;
+ function draw(group,tag,attributes,text){
+  const s=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attributes))s.setAttribute(k,v);
+  if(text)s.textContent=text;
+  $(group).append(s);return s;
+ }
+ const outline=part=>part.contours.map(c=>'M'+c.join('L')+'Z').join('');
+ draw('internalPreview','path',{d:outline({contours:shade}),fill:'#206558',opacity:'.52',stroke:'#448d82','stroke-width':'.37','fill-rule':'evenodd'});
+ const fixed={'Left upper fixed cheek':'#61757f','Left neck bush':'#b9ccc4','Left seat wedge':'#52646e','Drilled mounting pad':'#a9bcb6','Stationary arbor support':'#f0f1e5','Arbor support bushing':'#758b91','Fixed shoulder arbor':'url(#metal)'};
+ const green=/fairing|drum|lip|shelf|Socket return|Windowed neck|Recess floor/i;
+ const dark=/neck housing|End cap|Base cap|Housing fin|Front servo lug|Lower bridge|Coupling split/;
+ const yoke='Yoke side cheek',outside=home.find(o=>o.name===yoke).contours[0];
+ function paint(part){
+   const k=part.name,arm=k===yoke,frame=fixed[k],c=arm?'url(#plateMetal)':frame||(dark.test(k)?'#232f37':green.test(k)?'url(#deepGreen)':'url(#metal)');
+   const shape=draw(frame?'fixedPreview':arm?'sidePreview':'internalPreview','path',{d:outline(part),'fill-rule':'evenodd',fill:c,stroke:arm?'#bcebe4':k==='Left upper fixed cheek'?'#c1dedd':green.test(k)?'#74cabb':dark.test(k)?'#6c8c98':'#27424b','stroke-width':arm ? .65 : .39});
+   shape.setAttribute('data-part',k);
+ }
+ home.forEach(paint);
+ prior.forEach(p=>draw('oldPreview','path',{d:outline(p),'fill-rule':'evenodd',fill:'url(#obsolete)',stroke:'#ffb275','stroke-dasharray':'1.8 .8','stroke-width':.61}));
+ const labels=[
+   ['Shaft',-131,-81,-46.9,-71,true],['Collar',-131,-46,-56,-25,true],
+   ['Side plate',-131,-6,-70,-3,true],['Servo case',-131,47,-57,39,true],
+   ['Est. pivot',69,-95,6,-94,false],['Drum',69,-50,53.5,-52,true],
+   ['Axle',69,2,0,0,false],['Post',69,37,6.5,40,false]
+ ].map(([title,x,y,u,v,move])=>{
+  const l=draw('profileLabels','text',{x,y,class:'labeltxt'},title);
+  return {l,x,y,u,v,move,path:draw('profileLabels','path',{class:'leader'}),pin:draw('profileLabels','circle',{class:'pin',r:1.03})};
+ });
+ function updateLabel({l,x,y,u,v,move,path,pin},rotate){
+  const [a,b]=move?rotate([u,v]):[u,v],left=x<0,q=left?x+l.getComputedTextLength()+3:x-3;
+  const right=left?Math.min(-90,a-3):Math.max(57,a+2.5);
+  const h=y-1.65;
+  path.setAttribute('d','M'+q+','+h+'H'+right+'L'+a+','+b);
+  pin.setAttribute('cx',a);pin.setAttribute('cy',b);
+ }
+ function closest(poly){
+   let d=Infinity,end;
+   for(let i=1;i<poly.length;i++){
+    const [a,b]=poly[i-1],dx=poly[i][0]-a,dy=poly[i][1]-b;
+    const f=Math.max(0,Math.min(1,-(a*dx+b*dy)/(dx*dx+dy*dy||1)));
+    const q=[a+dx*f,b+dy*f],h=Math.hypot(...q);
+    if(h<d){end=q;d=h}
+   }
+   return [end,end.map(n=>4*n/d)];
+ }
+ const svgText=(id,transform)=>$(id).setAttribute('transform',transform);
+ const mm=n=>n.toFixed(1)+' mm';
+ function render(angle){
+  const i=Math.max(0,Math.min(128,Math.round((angle+8)*8))),a=i/8-8;
+  const theta=-a*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+  const rotate=([x,y])=>[px+(x-px)*c-(y-py)*s,py+(x-px)*s+(y-py)*c];
+  svgText('motionPreview','rotate('+-a+' '+px+' '+py+')');
+  const [u,v]=closest(outside.map(rotate));
+  const tx=(u[0]+v[0])/2,ty=(u[1]+v[1])/2;
+  const xx=tx-1,yy=-24;
+  $('gapSegment').setAttribute('d','M'+u+' L'+v);
+  for(const [k,p] of [['gapStart',u],['gapEnd',v]]){
+   $(k).setAttribute('cx',p[0]);$(k).setAttribute('cy',p[1]);
+  }
+  $('measureLeader').setAttribute('d','M'+tx+','+ty+'L'+xx+','+yy);
+  svgText('measureTag','translate('+xx+' '+yy+')');
+  put(mm(gaps[0][i]),'measureLabel');put(mm(gaps[0][i]),'shaftDistance');put(mm(gaps[1][i]),'postDistance');
+  $('leanSlide').value=a;put((a>0?'+':'')+String(a).replace('-','−')+'°','angleValue');
+  labels.forEach(item=>updateLabel(item,rotate))
+ }
+ function toggle(id,style){
+  $(id).onclick=()=>{
+    const sw=$('section').classList.toggle(style);
+    $(id).setAttribute('aria-pressed',sw);
+    put($('section').classList.contains('isold')?'The striped V6 outline reaches the axle. The revised side plate ends in front of it.':$('section').classList.contains('seeInside')?'The output spindle and lower coupling turn inside the bracket. The shaft passes up through the green shelf.':'The black plate and servo hang from the green drum. The rod passes through the white post behind them.','sectionHint');
+  }
+ }
+ toggle('oldPart','isold');toggle('xray','seeInside');
+ let handle=0,elapsed=0;
+ const btn=$('demoProfile');
+ function stop(keep=false){
+  if(!keep)elapsed=0;
+  cancelAnimationFrame(handle);handle=0;btn.setAttribute('aria-pressed',false);btn.textContent=elapsed?'▶ Resume lean':'▶ Replay lean'
+ }
+ btn.onclick=()=>{
+  if(handle)return stop(true);
+  const start=performance.now()-elapsed;
+  btn.setAttribute('aria-pressed',true);btn.textContent='Ⅱ Pause lean';
+  const progress=t=>{
+    elapsed=Math.max(0,t-start);
+    const i=Math.round(elapsed*replay.fps/1000);
+    render(replay.values[Math.min(replay.values.length-1,i)]);
+    if(i>=replay.values.length-1)stop();else handle=requestAnimationFrame(progress);
+  };
+  handle=requestAnimationFrame(progress);
+ };
+ $('leanSlide').oninput=e=>{stop();render(+e.target.value)};
+ document.querySelectorAll('button[data-angle]').forEach(b=>b.onclick=()=>{stop();render(+b.dataset.angle)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ window.addEventListener('resize',()=>render(+$('leanSlide').value));
+ render(0);
+})();
+
+atHash();
+</script></body></html>

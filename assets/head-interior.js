@@ -4,10 +4,10 @@
 (function(host){
 'use strict';
 host.buildHeadInterior=function(k){
- const {head,neck,neckBracket,post,part,at,shape,block,rounded,roundRect,disk,plate,ann,turned,bolt,hole,outline,print,finish,hose,
+ const {head,neck,neckBracket,post,lowerDrive,shaft,part,at,shape,block,rounded,roundRect,disk,plate,ann,turned,bolt,hole,outline,print,finish,hose,
    anod,slot,iron,brushed,nickel,nut,zinc,brass,chip,cableRed,cableAmber,cableBrown,cableBlue,cableWhite,cableGreen,orange,emerald,
    strapMatch}=k;
- const motion=host.ProfessorMotion,{P,C,F,B,H,U,V,L,lower,hornHeight}=motion.dims;
+ const motion=host.ProfessorMotion,{P,C,F,B,H,U,V,L,cradle,hornHeight}=motion.dims;
  const mm=a=>a.map(x=>x/1000), D=Math.PI/180,pi=Math.PI;
  const ref='Open ear and underside views · estimated sizes and travel';
  const detail=(parent,name,desc,pos)=>part(parent,name,desc,ref,pos);
@@ -32,13 +32,6 @@ host.buildHeadInterior=function(k){
  const deck=detail(cross,'Moving head deck','Both servo bodies tip with the shell. Their discs turn independently on the deck.');
  const core=detail(deck,'Head cradle','The outer fork carries the deck about the side pins. A central opening lets the post remain upright.');
  const spindle=detail(yaw,'Shared link hub','Both links meet this one hub. It turns with the neck and stays upright during a nod.');
- const shaft=detail(neckBracket,'Lower output shaft','Virtual 1 to 1 turn drive. Internal routing and ratio need measurement.',[0,lower[1],lower[2]-26]);
- const lowerDrive=detail(neckBracket,'Lower neck drive','The central housing is visible between the two chain drives. Its role in turning the head is inferred.');
- robot.updateMatrixWorld(true);
- for(const o of [...neckBracket.children]){
-   if(/^(Top hub|Coupling split|Bottom hub|Spindle|Hub set screw)/.test(o.name))shaft.attach(o);
-   if(/^(Ribbed neck housing|Housing fin)/.test(o.name))lowerDrive.attach(o);
- }
  const column=host.ProfessorHead.panel(T,'Turn column');
  column.userData.serviceKey='Turn column';
  shape(yaw,'Turn column',column,matte);
@@ -316,26 +309,31 @@ host.buildHeadInterior=function(k){
    }
  }
  const homeHead=head.position.clone(),vP=new T.Vector3(...mm(P));
- const roots={H01:shaft,H02:yaw,H03:cross,H04:deck,H05:pair[0].disc,H06:pair[1].disc,H07:pair[0].rod,H08:pair[1].rod};
+ const roots={H01:shaft,H02:yaw,H03:cross,H04:deck,H05:pair[0].disc,H06:pair[1].disc,H07:pair[0].rod,H08:pair[1].rod,H09:neck};
+ const vC=new T.Vector3(...mm(cradle)),ex=new T.Vector3(1,0,0);
  function transforms(q){
    const rot=new T.Quaternion().setFromEuler(new T.Euler(q.nod*D,q.turn*D,q.tilt*D,'YZX'));
    const pos=homeHead.clone().sub(vP).applyQuaternion(rot).add(vP);
-   return {rot,pos};
+   const lean=new T.Quaternion().setFromAxisAngle(ex,(q.lean||0)*D);
+   const shift=vC.clone().sub(vC.clone().applyQuaternion(lean));
+   return {rot:rot.clone().premultiply(lean),pos:pos.applyQuaternion(lean).add(shift),local:rot,lean,shift};
  }
  let state={...motion.home},guard;
  function apply(q,refresh=true){
-   const {pos,rot}=transforms(q);
+   const {pos,rot,local,lean,shift}=transforms(q);
+   neck.quaternion.copy(lean);neck.position.copy(shift);
+   moving.quaternion.copy(lean);moving.position.copy(vP).applyQuaternion(lean).add(shift);
    head.position.copy(pos);head.quaternion.copy(rot);
    shaft.rotation.y=yaw.rotation.y=q.turn*D;
    cross.rotation.z=q.tilt*D;
    deck.rotation.x=q.nod*D;
    for(const p of pair){
      p.disc.rotation.y=q[p.key]*D;
-     const {vector:[x,y,z]}=motion.geometry({...q,turn:0},p.s);
+     const {vector:[x,y,z]}=motion.geometry({...q,turn:0,lean:0},p.s);
      p.rod.rotation.set(-Math.atan2(y,Math.hypot(x,z)),Math.atan2(x,z),0,'YXZ');
    }
-   head.updateMatrixWorld(true);moving.updateMatrixWorld(true);shaft.updateMatrixWorld(true);
-   if(refresh){route(rot);strapMatch(q.turn)}
+   head.updateMatrixWorld(true);moving.updateMatrixWorld(true);neck.updateMatrixWorld(true);
+   if(refresh){route(local);strapMatch(q.turn,undefined,q.lean||0)}
  }
  function move(mode,request){
    const result=motion.sweep(mode,state,request,guard);

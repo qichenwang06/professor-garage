@@ -135,17 +135,39 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
    }
    return true;
  };
- const labels={turn:'Turn',nod:'Nod',tilt:'Tilt',a:'Head A',b:'Head B',yaw:'Neck turn'};
- const keys=()=>state.mode==='pose'?['turn','nod','tilt']:['turn','a','b'];
+ const labels={turn:'Turn',nod:'Nod',tilt:'Tilt',lean:'Neck lean',a:'Head A',b:'Head B',yaw:'Neck turn'};
+ const keys=()=>state.mode==='pose'?['turn','nod','tilt','lean']:['turn','a','b'];
  const angle=v=>(Math.abs(v)<.005?'0':(+v.toFixed(2)).toString().replace('-','−'))+'°';
- const normal='Estimated travel and direction · simulation only';
+ const normal='Estimated angles · Neck lean was moved by hand.';
+ const replayButton=$('chestReplay'),clipAt=name=>host.ProfessorChestClips[name==='Bracket'?'Axle':name];
+ function viewChanged(name){
+    if(state.demo?.clip)halt();
+    replayButton.title=clipAt(name)?.channel==='lean'?'Replay the hand lean at 00:53–00:59':'Replay the collar turn at 00:08–00:11';
+ }
+ function replay(){
+   if(state.demo?.clip){halt();return}
+   manager.stop();mode('pose');
+   if(!clipAt(director.current))director.choose('NeckDrive',true);
+   const clip=clipAt(director.current),k=clip.channel;
+   // Drive one degree of freedom from each observed interval. The same
+   // solver and collision guard are used as for hand-adjusted positions.
+   if(move('pose',{turn:0,nod:0,tilt:0,lean:0,[k]:clip.values[0]}).error)return;
+   state.demo={clip,k,t:0,mode:'pose'};sync();
+ }
  let rows=[];
  function message(error){
    $('headStatus').textContent=error||normal;
    $('headStatus').classList.toggle('blocked',!!error);
  }
  function sync(){
-   const q=h.q;
+   const q=h.q,clip=state.demo?.clip;
+   if(replayButton.getAttribute('aria-pressed')!==String(!!clip)||!$('replayIcon').childElementCount){
+     pressed('chestReplay',!!clip);$('replayIcon').innerHTML=icon(clip?'pause':'play');
+     $('replayLabel').textContent=clip?'Stop':'Replay';
+   }
+   if(clip){
+     $('headStatus').textContent='00:'+String((clip.at+state.demo.t).toFixed(2)).padStart(5,'0')+' · '+(clip.channel==='lean'?'Hand lean':'Collar turn')+' · Estimated angle';
+   }else if(!$('headStatus').classList.contains('blocked'))message(null);
    for(const {k,range,output,jog,row} of rows){
      range.value=q[k];
      range.style.setProperty('--pct',(50+50*q[k]/M.limits[k])+'%');
@@ -173,7 +195,7 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  function start(k){
    if(state.demo?.k===k){halt();return}
    manager.stop();
-   let goal=({nod:6,turn:24,tilt:7,a:31,b:31})[k];
+   let goal=({nod:6,turn:24,tilt:7,lean:8,a:31,b:31})[k];
    const value=h.q[k];
    if(Math.abs(value-goal)<Math.abs(value+goal))goal=-goal;
    state.demo={k,value,goal,t:0,mode:state.mode};
@@ -181,6 +203,14 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  }
  function advance(dt){
    const d=state.demo;if(!d)return false;
+   if(d.clip){
+      const {values:v,fps,at,to}=d.clip;
+      d.t=Math.min(to-at,d.t+dt);
+      const j=Math.min(v.length-1,d.t*fps),i=Math.floor(j);
+      move('pose',{[d.k]:v[i]+(v[Math.min(i+1,v.length-1)]-v[i])*(j-i)});
+      if(d.t>=to-at)halt();
+      return true;
+   }
    d.t=Math.min(4,d.t+dt);
    const u=Math.sin(pi*d.t/4)**2;
    move(d.mode,{[d.k]:d.value+u*(d.goal-d.value)});
@@ -216,15 +246,19 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
    if(!isHead)halt();
    if(reframe&&isHead){
      manager.stop();
-     if(!['Linkage','Ear','Neck'].includes(director.current))director.choose('Face');
+     if(!['Linkage','Ear','Neck','NeckDrive','Bracket','Axle'].includes(director.current))director.choose('Face');
    }
-   if(reframe&&!isHead&&['Linkage','Face','Ear','Neck'].includes(director.current))director.choose('Front');
+   if(reframe&&!isHead&&['Linkage','Face','Ear','Neck','NeckDrive','Bracket','Axle'].includes(director.current))director.choose('Front');
    $('panel').scrollTop=0;
    director.resize();sync();
  }
  $('tabHead').onclick=()=>show('head');$('tabArm').onclick=()=>show('arm');
  $('poseMode').onclick=()=>mode('pose');$('servoMode').onclick=()=>mode('drives');
  $('seeEar').onclick=()=>director.choose('Ear');
+ $('seeDrive').onclick=()=>director.choose('NeckDrive');
+ $('seeSide').onclick=()=>director.choose('Bracket');
+ $('seeAxle').onclick=()=>director.choose('Axle');
+ replayButton.onclick=replay;
  $('seeNeck').onclick=()=>director.choose('Neck');
  $('seeFace').onclick=()=>director.choose('Face');
  $('seeLinks').onclick=()=>director.choose('Linkage');
@@ -238,6 +272,6 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  $('gesture').addEventListener('click',()=>halt());
  $('photo').addEventListener('click',()=>halt());
  mode('pose');
- return {state,covers,get fitted(){return earCovers.value},trace,frame,paint,sync,halt,start,advance,show,mode,move,reset,get count(){return overlays.length}};
+ return {state,covers,replay,viewChanged,get fitted(){return earCovers.value},trace,frame,paint,sync,halt,start,advance,show,mode,move,reset,get count(){return overlays.length}};
 };
 })(window);
