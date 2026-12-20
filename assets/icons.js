@@ -20,6 +20,7 @@ const glyphs={
   sliders:'<path d="M2 5h5m5 0h10M2 12h12m5 0h3M2 19h2m5 0h13"/><circle cx="9.5" cy="5" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><circle cx="6.5" cy="19" r="2.5"/>',
   reset:'<path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 .5 7"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
+  motor:'<path d="M2 8h3m14 0h3M2 16h3m14 0h3M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="12" cy="12" r="3"/><path d="M12 9V2"/>',
   home:'<path d="M2 11 12 3l10 8M5 9v12h5v-7h4v7h5V9"/>'
 };
 function icon(key){return '<svg aria-hidden="true" viewBox="0 0 24 24">'+glyphs[key]+'</svg>'}

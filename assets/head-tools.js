@@ -1,0 +1,221 @@
+/* Head panel and through-cover actuator tracing.
+   Traces borrow the actual meshes and their world matrices. The scene graph,
+   body materials, picking data and visibility of the CAD solids stay intact. */
+(function(host){
+'use strict';
+host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,director,inspection,mobile,panel,notify}){
+ const $=id=>document.getElementById(id),h=exterior.linkage,M=host.ProfessorMotion;
+ const {list,owners,byId}=exterior.actuators;
+ const visible=$('actuators'),select=$('traceSelect'),box=$('tracePanel');
+ const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
+ const state={trace:false,id:'',page:'arm',mode:'pose',demo:null};
+ const overlays=[],scenes=[],cache=new Map(),ray=new T.Raycaster(),ndc=new T.Vector2();
+ ray.layers.enable(2);
+ // A shallow key light on each pass preserves tooth profiles and screw heads
+ // even on the side of the model away from the workshop lamps.
+ const colors=[0x91bddb,0x19d1bf,0xffac3b],materials=[];
+ for(const [j,color] of colors.entries()){
+   const scene=new T.Scene(),light=new T.DirectionalLight(0xffffff,.66);
+   const c=new T.Color(color).convertSRGBToLinear();
+   const mat=new T.MeshPhongMaterial({color:c,emissive:c.clone().multiplyScalar(.17),shininess:30,
+     specular:0x343434,side:T.DoubleSide,toneMapped:false,opacity:j===0?.19:1,transparent:j===0});
+   scene.add(new T.HemisphereLight(0xffffff,0x8b9baf,.46),light);
+   scenes.push({scene,light});materials.push(mat);
+ }
+ function ink(m,layer){
+   if(!cache.has(m)){
+     const o=m.isInstancedMesh?new T.InstancedMesh(m.geometry,materials[layer],m.count):new T.Mesh(m.geometry,materials[layer]);
+     if(m.isInstancedMesh)o.instanceMatrix=m.instanceMatrix;
+     o.frustumCulled=false;o.matrixAutoUpdate=false;cache.set(m,o);
+   }
+   const o=cache.get(m);
+   o.material=materials[layer];scenes[layer].scene.add(o);
+   overlays.push({o,m,layer});
+ }
+ function paint(){
+   if(!state.trace)return;
+   for(const {o,m} of overlays){
+     o.matrix.copy(m.matrixWorld);o.matrixWorldNeedsUpdate=true;
+     if(m.isInstancedMesh){o.instanceMatrix=m.instanceMatrix;o.count=m.count}
+   }
+   const was=renderer.autoClear;
+   renderer.autoClear=false;
+   try{
+     for(const {scene,light} of scenes){
+       if(scene.children.length===2)continue;
+       light.position.set(-.48,.86,.6).applyQuaternion(camera.quaternion);
+       // Show the whole mechanism through its shell but preserve real depth
+       // between a disc, its socket and the case immediately underneath it.
+       if(scene!==scenes[2].scene||scenes[1].scene.children.length===2)renderer.clearDepth();
+       renderer.render(scene,camera);
+     }
+   }finally{renderer.autoClear=was}
+ }
+ const pad=n=>n.toString().padStart(2,'0');
+ select.add(new Option('All '+list.length+' actuators',''));
+ let group;
+ list.forEach((d,i)=>{
+   if(d.area!==group?.label){
+     group=document.createElement('optgroup');group.label=d.area;select.appendChild(group);
+   }
+   const txt=d.area.endsWith('arm')?d.area.split(' ')[0]+' '+d.name.toLowerCase():d.name;
+   group.appendChild(new Option(pad(i+1)+'  '+txt,d.id));
+ });
+ function trace(on,id=''){
+   const item=byId.get(id);
+   state.trace=!!on;state.id=on&&item?id:'';
+   box.hidden=!on;pressed('actuators',on);select.value=state.id;
+   document.body.classList.toggle('tracing',on);
+   for(const {o} of overlays)o.removeFromParent?o.removeFromParent():o.parent.remove(o);
+   overlays.length=0;inspection.clear();
+   if(on){
+     $('traceLegend').hidden=!item;
+     box.classList.remove('details');$('traceNote').setAttribute('aria-expanded',String(matchMedia('(min-width:601px) and (min-height:601px)').matches));
+     $('traceState').textContent=item?.status||'';
+     $('traceText').textContent=item?.detail||'Pick a gold motor or choose one above to follow its drive path.';
+     if(item){
+       for(const g of item.carried)ink(g,0);
+       for(const g of item.driven)ink(g,1);
+       for(const g of item.motor)ink(g,2);
+     }else for(const m of owners.keys())ink(m,2);
+   }
+   director.resize();sync();redraw();
+ }
+ function frame(){
+   const item=byId.get(state.id);
+   if(!item){director.choose('Front');return}
+   if(item.area==='Head & neck')show('head',false);
+   if(item.area.endsWith('arm')){
+     show('arm',false);manager.setSide(item.id.split('-')[0]);
+   }
+   director.choose(item.view);
+ }
+ $('traceNote').onclick=()=>{
+   box.classList.toggle('details');
+   $('traceNote').setAttribute('aria-expanded',String($('traceText').getClientRects().length>0));
+ };
+ visible.onclick=()=>trace(!state.trace);
+ $('hideTrace').onclick=()=>trace(false);
+ $('frameTrace').onclick=frame;
+ select.onchange=()=>{trace(true,select.value);frame()};
+ exterior.tracing=()=>state.trace;
+ const targets=Array.from(owners.keys());
+ exterior.traceTap=(x,y)=>{
+   if(!state.trace)return false;
+   const r=canvas.getBoundingClientRect();
+   ndc.set(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height);
+   ray.setFromCamera(ndc,camera);
+   const hit=ray.intersectObjects(targets,false)[0];
+   if(hit){
+     const id=owners.get(hit.object);
+     trace(true,id===state.id?'':id);
+     const d=byId.get(id);
+     if(d.area==='Head & neck')show('head',false);
+     if(d.area.endsWith('arm')){show('arm',false);manager.setSide(id.split('-')[0])}
+   }
+   return true;
+ };
+ const labels={turn:'Turn',nod:'Nod',tilt:'Tilt',a:'Head A',b:'Head B',yaw:'Neck turn'};
+ const keys=()=>state.mode==='pose'?['turn','nod','tilt']:['turn','a','b'];
+ const angle=v=>(Math.abs(v)<.005?'0':(+v.toFixed(2)).toString().replace('-','−'))+'°';
+ const normal='Estimated travel and direction · simulation only';
+ let rows=[];
+ function message(error){
+   $('headStatus').textContent=error||normal;
+   $('headStatus').classList.toggle('blocked',!!error);
+ }
+ function sync(){
+   const q=h.q;
+   for(const {k,range,output,jog,row} of rows){
+     range.value=q[k];
+     range.style.setProperty('--pct',(50+50*q[k]/M.limits[k])+'%');
+     output.textContent=angle(q[k]);range.setAttribute('aria-valuetext',output.textContent);
+     const running=state.demo?.k===k;
+     const picked=state.trace&&state.id===({a:'head-a',b:'head-b',turn:'neck'})[k];
+     row.classList.toggle('active',!!(picked||running));
+     if(jog.dataset.action!==(running?'pause':'play')){
+       jog.dataset.action=running?'pause':'play';
+       jog.innerHTML=icon(jog.dataset.action);jog.setAttribute('aria-label',(running?'Pause ':'Play ')+labels[k]);
+     }
+   }
+   for(const value of $('headValues').querySelectorAll('output')){
+     const k=value.dataset.angle;value.textContent=angle(q[k]);
+   }
+   redraw();
+ }
+ function halt(){state.demo=null;sync()}
+ function move(mode,request){
+   const result=h.move(mode,request);
+   if(result.error)state.demo=null;
+   message(result.error);sync();
+   return result;
+ }
+ function start(k){
+   if(state.demo?.k===k){halt();return}
+   manager.stop();
+   let goal=({nod:6,turn:24,tilt:7,a:31,b:31})[k];
+   const value=h.q[k];
+   if(Math.abs(value-goal)<Math.abs(value+goal))goal=-goal;
+   state.demo={k,value,goal,t:0,mode:state.mode};
+   sync();
+ }
+ function advance(dt){
+   const d=state.demo;if(!d)return false;
+   d.t=Math.min(4,d.t+dt);
+   const u=Math.sin(pi*d.t/4)**2;
+   move(d.mode,{[d.k]:d.value+u*(d.goal-d.value)});
+   if(d.t>=4)halt();
+   return true;
+ }
+ const pi=Math.PI;
+ function mode(next){
+   halt();state.mode=next;
+   const pose=next==='pose';
+   pressed('poseMode',pose);pressed('servoMode',!pose);
+   const controls=$('headRanges');controls.replaceChildren();
+   rows=keys().map(k=>{
+     const row=document.createElement('div'),limit=M.limits[k];
+     const label=!pose&&k==='turn'?labels.yaw:labels[k];
+     row.className='drive';row.dataset.head=k;
+     row.innerHTML='<div class="driveRow"><label class="driveName" for="head-'+k+'">'+label+'</label><output for="head-'+k+'"></output><button class="jog" title="Play or pause '+label+'"></button></div><input id="head-'+k+'" aria-label="'+label+'" type="range" step="0.01" min="-'+limit+'" max="'+limit+'">';
+     controls.appendChild(row);
+     const range=row.querySelector('input'),jog=row.querySelector('button'),output=row.querySelector('output');
+     range.oninput=()=>{state.demo=null;manager.stop();move(next,{[k]:+range.value})};
+     jog.onclick=()=>start(k);
+     return {k,range,jog,output,row};
+   });
+   $('headValues').innerHTML=(pose?['turn','a','b']:['turn','nod','tilt']).map(k=>
+       '<div><span>'+(pose&&k==='turn'?'Neck':labels[k])+'</span><output data-angle="'+k+'"></output></div>').join('');
+   sync();
+ }
+ function show(page,reframe=true){
+   const isHead=page==='head';
+   state.page=page;pressed('tabArm',!isHead);pressed('tabHead',isHead);
+   $('armPane').hidden=isHead;$('headPane').hidden=!isHead;
+   document.body.classList.toggle('headControls',isHead);
+   if(!isHead)halt();
+   if(reframe&&isHead){
+     manager.stop();
+     if(director.current!=='Linkage')director.choose('Face');
+   }
+   if(reframe&&!isHead&&['Linkage','Face'].includes(director.current))director.choose('Front');
+   $('panel').scrollTop=0;
+   director.resize();sync();
+ }
+ $('tabHead').onclick=()=>show('head');$('tabArm').onclick=()=>show('arm');
+ $('poseMode').onclick=()=>mode('pose');$('servoMode').onclick=()=>mode('drives');
+ $('seeFace').onclick=()=>director.choose('Face');
+ $('seeLinks').onclick=()=>director.choose('Linkage');
+ function reset(home=false){
+   state.demo=null;h.reset();message(null);
+   if(home){trace(false);mode('pose');show('arm',false)}
+   sync();
+ }
+ $('zero').addEventListener('click',()=>reset());
+ $('tour').addEventListener('click',()=>halt());
+ $('gesture').addEventListener('click',()=>halt());
+ $('photo').addEventListener('click',()=>halt());
+ mode('pose');
+ return {state,trace,frame,paint,sync,halt,start,advance,show,mode,move,reset,get count(){return overlays.length}};
+};
+})(window);

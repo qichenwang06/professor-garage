@@ -55,8 +55,8 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
     wristDriveDiscB:['Wrist flange B','W',wristNote]
   };
   const areas=new Map([
-    [exterior.head,'Head · Fixed'],[exterior.torso,'Chest shell'],[exterior.shelf,'Chest platform'],
-    [exterior.neck,'Neck · Fixed'],[exterior.waist,'Waist · Fixed'],[exterior.speaker,'Audio'],
+    [exterior.head,'Head · Moving shell'],[exterior.linkage?.moving,'Head · Linkage'],[exterior.torso,'Chest shell'],[exterior.shelf,'Chest platform'],
+    [exterior.neck,'Neck · Support and drive'],[exterior.waist,'Waist · Fixed'],[exterior.speaker,'Audio'],
     [exterior.frame,'Stand'],[exterior.maestro,'Servo control'],[exterior.controller,'Control board'],
     [exterior.amplifier,'Audio'],[exterior.battery,'Power'],[exterior.electronics,'Electronics'],
     [exterior.wiring,'Cable routing']
@@ -275,7 +275,7 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
     return note;
   }
   function showHover(x,y){
-    if(toggledOff()||gesture||manager.state&&!manager.state.paused){resetHover();return;}
+    if(exterior.tracing?.()||toggledOff()||gesture||manager.state&&!manager.state.paused){resetHover();return;}
     const o=hitTest(x,y);
     if(!o){resetHover();return;}
     if(o!==hovered){
@@ -320,6 +320,7 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
   document.addEventListener('pointerup',e=>{
     const tap=gesture&&e.pointerId===gesture.id&&e.target===canvas&&e.button===0&&!moved(e);
     gesture=null;
+    if(tap&&exterior.traceTap?.(e.clientX,e.clientY))return;
     if(tap)inspect(hitTest(e.clientX,e.clientY),e.clientX,e.clientY);
   });
   function cancel(){gesture=null;resetHover();}

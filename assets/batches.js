@@ -4,6 +4,10 @@
 window.buildBatches=function buildBatches({T,robot,arms,exterior}){
  const roots=new Set([robot]),single=new Set();
  for(const g of Object.values(exterior))if(g?.isObject3D)roots.add(g);
+ if(exterior.linkage){
+   for(const g of Object.values(exterior.linkage.roots))roots.add(g);
+   roots.add(exterior.linkage.moving);
+ }
  for(const name of ['Front service leads','Tied service leads']){
     const g=exterior.wiring.getObjectByName(name);if(g)roots.add(g);
  }

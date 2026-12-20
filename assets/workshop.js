@@ -17,7 +17,7 @@
  const lighting=window.buildLighting({T,renderer,scene,camera,garage,robot,exterior});
  const clearance=window.createClearance({T,robot,exterior,arms,applyArm,scene});
  const batching=window.buildBatches({T,robot,arms,exterior});
- let match,needsPaint=true,dirtyShadow=true,manager,inspection,currentCut=false,lightState=false,hintTimeout=0,sceneStamp='';
+ let headTools,match,needsPaint=true,dirtyShadow=true,manager,inspection,currentCut=false,lightState=false,hintTimeout=0,sceneStamp='';
  const redraw=()=>{needsPaint=true;};
  const notify=text=>{el('hint').textContent=text;el('hint').hidden=false;clearTimeout(hintTimeout);hintTimeout=setTimeout(()=>el('hint').hidden=true,2200)};
  // Ghost only the parts that hide the active mechanism. Other views keep the real assembly solid.
@@ -39,6 +39,7 @@
    el('cut').setAttribute('aria-pressed',String(yes));
    if(exterior.torso)exterior.torso.visible=!yes;
    if(yes){
+     if(view==='Linkage'||view==='Face'||document.body.classList.contains('headControls'))fade(exterior.head,.036);
      const a=arms[manager?.side==='right'?'right':'left'];
      if(view==='Motors')fade(a.backplate,.16);
      if(view==='Pinions'){
@@ -58,25 +59,28 @@
  function focus(visible){
    document.body.classList.toggle('focus',visible);el('unfocus').hidden=!visible;director.resize();redraw();
  }
+ headTools=window.headTools({T,renderer,canvas,camera,exterior,manager,redraw,director,inspection,mobile,panel,notify});
  el('focus').onclick=()=>focus(true);el('unfocus').onclick=()=>focus(false);
  el('toggleDrives').onclick=()=>panel(true);el('collapse').onclick=()=>panel(false);
  el('info').onclick=()=>el('guide').showModal();el('dismiss').onclick=()=>el('guide').close();
  el('guide').onclick=e=>{if(e.target===el('guide')&&e.clientX<el('guide').getBoundingClientRect().left)el('guide').close()};
  el('home').onclick=()=>{
-   manager.reset();manager.setSide('left');inspection.clear();director.choose('Garage');el('hint').hidden=true;
+   headTools.reset(true);manager.reset();manager.setSide('left');inspection.clear();director.choose('Garage');el('hint').hidden=true;
  };
  el('lighting').onclick=()=>{lightState=!lightState;lighting.setInspection(lightState);el('lighting').setAttribute('aria-pressed',String(lightState));dirtyShadow=true;redraw()};
  el('cut').onclick=()=>cut(!currentCut,director.current);
  for(const id of ['tour','gesture'])el(id).addEventListener('click',()=>{if(mobile.matches)panel(false);inspection.clear()});
  mobile.addEventListener('change',()=>{if(!match?.active)panel(!mobile.matches)});
- canvas.addEventListener('pointerdown',()=>{if(!match?.active&&mobile.matches)panel(false)});
+ canvas.addEventListener('pointerdown',()=>{if(!match?.active&&mobile.matches&&!headTools.state.trace)panel(false)});
  document.addEventListener('keydown',e=>{
    if(match?.keypress(e))return;
    if(e.altKey||e.metaKey||e.ctrlKey||el('guide').open||e.target.matches('select,input'))return;
    if(e.key==='Escape'){focus(false);inspection.clear();return}
+   if(e.key===' '&&headTools.state.demo){e.preventDefault();headTools.halt();return}
    if(e.key===' '&&manager.state){e.preventDefault();manager.pause();return}
    const k=e.key.toLowerCase();
-   if(k==='p')match.enter();
+   if(k==='a')el('actuators').click();
+   if(k==='p'){headTools.halt();match.enter()}
    if(k==='h')focus(!document.body.classList.contains('focus'));
    if(k==='r')el('home').click();
    if(k==='c')el('cut').click();
@@ -100,19 +104,21 @@
    if(painting)return;
    painting=true;
    try{
-     const stamp=[...arms.left.q,...arms.right.q].join(',');
+     const stamp=[...arms.left.q,...arms.right.q,...Object.values(exterior.linkage.q)].join(',');
      dirtyShadow=dirtyShadow||stamp!==sceneStamp;sceneStamp=stamp;
      const lens=match?.active ? match.camera : camera;
      garage.update(lens);lighting.update?.(lens,dirtyShadow);
      renderer.shadowMap.needsUpdate=dirtyShadow;
      if(!match?.active)inspection?.update?.();
      renderer.render(scene,lens);
+     if(!match?.active)headTools.paint();
      dirtyShadow=false;needsPaint=false;tick++;
    }finally{painting=false}
  }
  function update(now){
    const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
    if(!match?.active){
+     if(headTools.advance(dt))needsPaint=true;
      if(manager.advance(dt))needsPaint=true;
      if(director.advance(dt))needsPaint=true;
      controls.update();
@@ -125,8 +131,31 @@
  match=window.createPhotoMatch({T,renderer,scene,canvas,stage,arms,exterior,controls,lighting,garage,inspection,cut,
     getCut:()=>currentCut,view:()=>director.current,redraw,shadow:()=>{dirtyShadow=true},lightOn:()=>lightState,mobile,
     restoreLayout:wasMobile=>{if(mobile.matches!==wasMobile)panel(!mobile.matches);resize()}});
- window.simulation={match,batching,scene,renderer,robot,arms,exterior,garage,camera,controls,lighting,manager,director,inspection,clearance,draw,redraw,
+ window.simulation={headTools,match,batching,scene,renderer,robot,arms,exterior,garage,camera,controls,lighting,manager,director,inspection,clearance,draw,redraw,
      pose:()=>Object.fromEntries(Object.keys(arms).map(s=>[s,ProfessorRig.diagnostics(s)])),get paints(){return tick},get cutaway(){return currentCut}};
- if(query[0].startsWith('match/')&&Object.hasOwn(window.ProfessorPhotos,query[0].slice(6)))match.enter(query[0].slice(6));
+ function openPreset(fields,start=false){
+   const name=fields[0],requested=fields.find(k=>exterior.actuators.byId.has(k));
+   if(name.startsWith('match/')){
+     if(start&&Object.hasOwn(window.ProfessorPhotos,name.slice(6)))match.enter(name.slice(6));
+     return;
+   }
+   if(!start){
+     manager.stop();headTools.halt();
+     if(!requested&&!fields.includes('actuators'))headTools.trace(false);
+     focus(fields.includes('clean'));
+     director.choose(Object.hasOwn(director.views,name)?name:'Garage',true);
+     if(lightState!==fields.includes('inspection'))el('lighting').click();
+   }
+   if(['Face','Linkage'].includes(name))headTools.show('head',false);
+   if(fields.includes('actuators'))headTools.trace(true);
+   if(requested){
+     headTools.trace(true,requested);
+     if(exterior.actuators.byId.get(requested).view!==name||!['Face','Linkage'].includes(name))headTools.frame();
+   }
+   if(fields.includes('servos'))headTools.mode('drives');
+   if(fields.includes('drives'))panel(true);
+ }
+ openPreset(query,true);
+ window.addEventListener('hashchange',e=>openPreset(new URL(e.newURL).hash.slice(1).split('&')));
  draw();el('loading').hidden=true;last=performance.now();requestAnimationFrame(update);
 })();

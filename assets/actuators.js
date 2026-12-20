@@ -1,0 +1,83 @@
+/* One registry shared by the Garage, the occurrence exporter and CAD views.
+   A "carried" part changes frame with an upstream joint. Its own shaft
+   need not rotate relative to its case. Keep it out of the torque path. */
+(function(host){
+'use strict';
+host.mapProfessorDrives=function(exterior){
+ const list=[],byId=new Map(),owners=new Map(),h=exterior.linkage;
+ function collect(roots,exclude=[]){
+   const omit=new Set(exclude),out=new Set();
+   const walk=o=>{
+     if(!o||omit.has(o)||o.userData.flexible||o.userData.renderBatch||o.userData.decal||axisMarks.includes(o))return;
+     if(o.isMesh)out.add(o);
+     else for(const c of o.children)walk(c);
+   };
+   for(const root of roots)walk(root);
+   return out;
+ }
+ function add(id,name,area,detail,cases,live,carried=[],view='Full',status='Modeled'){
+   const motor=cases instanceof Set?cases:collect(cases);
+   const driven=live instanceof Set?live:collect(live);
+   const payload=carried instanceof Set?carried:collect(carried);
+   for(const m of motor){
+     if(owners.has(m))throw Error('Duplicate actuator '+id);
+     owners.set(m,id);m.userData.actuator=id;
+     driven.delete(m);payload.delete(m);
+   }
+   for(const m of driven){(m.userData.driven??=[]).push(id);payload.delete(m)}
+   for(const m of payload)(m.userData.carried??=[]).push(id);
+   const item={id,name,area,detail,motor,driven,carried:payload,view,status};
+   byId.set(id,item);list.push(item);
+ }
+ if(h){
+   for(const p of h.pair){
+     const opposite=h.pair.find(q=>q!==p);
+     add('head-'+p.key,'Head '+p.id,'Head & neck',
+       'This disc moves its own rod against the shared hub. Both links set the angle of the deck.',
+       [p.body],collect([p.disc,p.rod,h.spindle,h.cross,...h.core.children.filter(m=>m.name==='Deck fork')],[opposite.studBase,h.deck]),
+       [h.core,h.harness,exterior.head,opposite.body,opposite.disc], 'Linkage','Estimated');
+   }
+   add('neck','Neck turn','Head & neck',
+     'The center coupling turns the spindle and carries the whole head. The hidden transmission is estimated at 1:1.',
+     [h.lowerDrive],collect([h.shaft,h.yaw],[h.cross]),[h.cross,exterior.head],'Chest','Inferred');
+ }
+ for(const [name,a] of Object.entries(arms)){
+   const prefix=name+'-',area=name==='left'?'Left arm':'Right arm';
+   const motor=(code,label,desc,m,live,held,view,status)=>{
+     add(prefix+code,label,area,desc,collect([m.body],[m.shaft]),live,held,view,status);
+   };
+   motor('A','Chain lift','The shelf sprocket drives the chain, upper wheel and shoulder plate. The plate carries both pinion servos.',a.a,
+     collect([a.a.shaft,a.lowWheel.group,a.chain.mount,a.shoulder],[a.b.body,a.c.body,a.d.group]),
+     [a.d.group,a.b.body,a.c.body],'Chest');
+   for(const [code,i,m,gear,bank] of [['B',1,a.b,a.d.gearA,a.d.bankA],['C',2,a.c,a.d.gearB,a.d.bankB]]){
+     motor(code,'Pinion '+i,'This input turns gear pair '+i+'. Both pairs act on the same output and fork. The opposite gear pair is independent.',m,
+       collect([m.shaft,gear,bank,a.carrier,a.output],[a.elbowServo.body,a.horn,a.pushrod,a.elbow]),[a.elbowServo.body,a.horn,a.pushrod,a.elbow],'Pinions');
+   }
+   motor('E','Elbow','The crank pushes the fixed-length rod. The rocker swings the forearm around the elbow pin.',a.elbowServo,
+      collect([a.elbowServo.shaft,a.horn,a.pushrod,a.elbow],[a.foreServo.body,a.inputGear,a.forearm]),[a.foreServo.body,a.inputGear,a.forearm],'Elbow');
+   motor('F','Forearm','The two spur gears roll the forearm and carry the wrist.',a.foreServo,
+      collect([a.foreServo.shaft,a.inputGear,a.forearm],[a.wrist,a.wristServo.body]),[a.wrist,a.wristServo.body],'Forearm');
+   motor('W','Wrist','Both output flanges move together in the model. The physical coupling and driven side are unverified.',a.wristServo,[a.wristServo.shaft,a.wrist],[],'Wrist','Estimated');
+ }
+ const waist=exterior.waist;
+ for(const side of ['Left','Right']){
+   const same=m=>Math.sign(m.getWorldPosition(new T.Vector3()).x)===(side==='Left'?1:-1);
+   const find=(names,repeated)=>{
+     const roots=names.map(n=>waist.getObjectByName(side+' '+n));
+     if(repeated)waist.traverse(m=>{if(m.name===repeated&&same(m))roots.push(m)});
+     return roots;
+   };
+   const prefix='waist-'+side.toLowerCase();
+   add(prefix+'-front',side+' front','Waist',
+     'The lower case faces the round horn and short link to the base. The route is inferred. The waist stays fixed.',
+     find(['rear waist cap','lower red case','forward casing','cable relief','cable gland'],'Rear case screw'),
+     find(['output collar','output cap','machined lip','eccentric boss','front link','base link anchor'],'Circular horn screw'),
+     [],'Waist','Fixed');
+   add(prefix+'-side',side+' side','Waist',
+     'The upper housing faces a side pivot and link to the shelf rail. The route is inferred. The waist stays fixed.',
+     find(['upper waist housing']),find(['side pivot boss','side arm pin','side link','upper link anchor','pivot cheek','lower hinge','angled shelf rail']),
+     [],'Waist','Fixed');
+ }
+ return {list,byId,owners};
+};
+})(window);

@@ -173,7 +173,7 @@ host.buildExterior = function buildExterior() {
   const head=host.ProfessorHead.build(T,robot),torso=host.ProfessorTorso.build(T,robot);
   head.position.set(0,1.586,.081);
   const headSource='P10-A024, A032, A036–A038 · shell fit from five portraits';
-  tag(head,'Professor head','The gold face, stepped jaw and green temple covers follow the arm-installed portraits. Photo match recalls static head positions. The tour leaves the head at rest.',headSource);
+  tag(head,'Professor head','The gold face, stepped jaw and green temple covers follow the arm-installed portraits. Photo match recalls static head positions. Use Head to rotate the upper deck and turn the neck.',headSource);
   const headNotes={
     'Native forehead and crown':'The curved forehead and crown follow the supplied reference shell.',
     'Native rear shell':'The domed rear body meets the green temple trim above the ears.',
@@ -482,9 +482,8 @@ host.buildExterior = function buildExterior() {
     f.lineTo(mm(x),.0118);f.closePath();
     plate(shelf,'Arbor support root',f,17.94,pearl,[0,1296,-12.97],'z',0,16);
   }
-  // The workshop neck is shown as a fixed drum, a slotted sleeve and one
-  // estimated upper seat. Only the photographic comparisons recall an angle.
-  const neck=part(robot,'Neck support','The green drum sits above the cross shaft. A slotted sleeve rises through the dark collar to a common seat below the head. The hidden attachment is an estimate.',chestPhoto);
+  // Upright drum, slotted sleeve and inferred top transition.
+  const neck=part(robot,'Neck support','The green drum sits above the cross shaft. A slotted sleeve rises through the dark collar to a common seat below the head. The upper joint follows the open-ear views. Its offset is estimated.',chestPhoto);
   const sleeve=part(neck,'Green neck sleeve','Two rails and a polished guide are visible above the shoulder. All comparison views share the same support dimensions.','P10-A026, A027, A035, A036');
   const hubPt=[0,1564,33];
   const post=at(sleeve,'Inclined guide',hubPt);
@@ -568,23 +567,6 @@ host.buildExterior = function buildExterior() {
   ann(post,'Dark thrust washer',10.1,27,-24.2,-20.5,iron);
   disk(post,'Spindle flange',11.8,2.6,brushed,[0,-19.2,0]);
   disk(post,'Central spindle',10,6.9,brushed,[0,-14.45,0]);
-  const ballProfile=[[0,-11],[Math.sqrt(225-121),-11]];
-  for(let i=1;i<24;i++){
-    const v=Math.asin(-11/15)+(pi/2-Math.asin(-11/15))*i/24;
-    ballProfile.push([15*Math.cos(v),15*Math.sin(v)]);
-  }
-  ballProfile.push([0,15],[0,-11]);
-  turned(post,'Spherical head seat',ballProfile,nickel,origin,'y',56);
-  // Common local mating point is (0,−22,−48) in the flange frame.
-  // These parts belong to the head and retain their relative positions.
-  const adapter=part(head,'Underside adapter','This dark adapter locates the flange in all five portraits. Its concealed swivel and setback are inferred.','P10-A035, A036 · fit to the five head views');
-  const seatPath=roundRect(0,-17,72,113,30);
-  for(const x of [-27,27])for(const z of [-46,15])hole(seatPath,x,z,2.6);
-  plate(adapter,'Lower saddle plate',seatPath,4,panel,origin,'y',.24);
-  for(const x of [-27,27])for(const z of [-46,15])bolt(adapter,'Saddle cap',[x,-4,z],'y',-1,2.6,nut);
-  const cupProfile=[[15.3,0],[18.9,0],[19.8,.9],[19.8,13.5],[23,15],[23,18],[0,18],[0,15.3]];
-  for(let i=1;i<=18;i++){const q=i*pi/36;cupProfile.push([15.3*Math.sin(q),15.3*Math.cos(q)])}
-  turned(adapter,'Ball seat cap',cupProfile,panel,[0,-22,-48]);
   for(const s of sides){
     disk(sleeve,'Drum through bolt',2.1,3.6,nickel,[s*5.3,1417,43.7],'z');
     bolt(sleeve,'Drum fixing',[s*5.3,1417,45.5],'z',1,2.6,nut);
@@ -1024,12 +1006,16 @@ host.buildExterior = function buildExterior() {
   plate(keeper,'Wrapped keeper',band,13,weave,[6.5,0,0],'x');
   for(let k=0;k<3;k++)ring(keeper,'Binding turns',5.84,.79,cordMat,[-4+k*3.25,0,0],'x',28);
   const laces=[];
-  function strapMatch() {
+  function strapMatch(turn=0) {
     for(let i=0;i<2;i++){
       const a=new T.Vector3(.085,.0062,.016+i*.015).applyQuaternion(head.quaternion).add(head.position).multiplyScalar(1000);
       const b=new T.Vector3(87+8*i,1515.58,44.935);
       const c=(f,x,y,z)=>a.clone().lerp(b,f).add(new T.Vector3(x,y,z)).toArray().map(mm);
-      const path=[a.toArray().map(mm),c(.23,2,-4,1),c(.63,3,-4,2),c(.83,.6,-1,1),[.087+i*.008,1.52118,.049135],b.toArray().map(mm)];
+      // When the head turns toward its right, the anchors approach in projection.
+      // Let the free lengths bow apart before they meet the common keeper.
+      const bow=(i?1:-1)*Math.max(0,-turn/35);
+      const path=[a.toArray().map(mm),c(.23,2+bow*1.5,-4,1+bow),c(.63,3+bow*2.9,-4,2+bow*1.4),
+        c(.83,.6+bow,-1,1+.5*bow),[.087+i*.008,1.52118,.049135],b.toArray().map(mm)];
       const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)));
       const g=new T.TubeGeometry(curve,44,.00248,12,false);
       if(laces[i]){
@@ -1124,6 +1110,8 @@ host.buildExterior = function buildExterior() {
     if(litEye)litEye.material.emissive.setHex(key==='A032'?0x0036ba:0x000000);
   }
 
-  return {head,strap,matchPose,torso,frame,waist,shelf,neck,electronics,wiring,speaker,controller,maestro,amplifier,battery};
+  const linkage=host.buildHeadInterior?.({head,neck,neckBracket,post,part,at,shape,block,rounded,roundRect,disk,plate,ann,turned,bolt,hole,outline,print,finish,loom,hose,
+    anod,slot,iron,brushed,nickel,nut,zinc,brass,chip,cableRed,cableAmber,cableBrown,cableBlue,cableWhite,cableGreen,orange,emerald,strapMatch});
+  return {head,linkage,strap,matchPose,torso,frame,waist,shelf,neck,electronics,wiring,speaker,controller,maestro,amplifier,battery};
 };
 })(window);

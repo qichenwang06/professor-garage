@@ -43,5 +43,6 @@ function assemble() {
     applyArm(a);
   }
   robot.updateMatrixWorld(true);
+  if(window.mapProfessorDrives)exterior.actuators=window.mapProfessorDrives(exterior);
   return exterior;
 }

@@ -7,17 +7,18 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>The Professor · TSJ Workshop</title>
-<link rel="stylesheet" href="assets/workshop.css">
-<link rel="stylesheet" href="assets/match.css">
+<link rel="stylesheet" href="assets/workshop.css?v=5.1">
+<link rel="stylesheet" href="assets/match.css?v=5.1">
 <link rel="icon" href="assets/mark.svg">
 <link rel="canonical" href="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:title" content="The Professor · TSJ Workshop">
-<meta property="og:description" content="Explore the robot in 3D, inspect the moving shoulder in cutaway and compare the reconstructed shapes.">
+<meta property="og:description" content="Move the head and arms in 3D. Reveal all 19 actuator positions and trace each gear, rod and joint.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:image" content="https://qichenwang06.github.io/professor-garage/previews/Workshop.jpg">
 <meta property="og:image:alt" content="The gold and teal robot in a 3D model of the workshop">
 <script src="assets/boot.js"></script>
+<link rel="stylesheet" href="assets/head-tools.css?v=5.1">
 </head>
 <body>
 <main id="stage" aria-label="Three-dimensional garage and Professor robot">
@@ -31,6 +32,7 @@
     <div><p>TSJ &ensp;/&ensp; WORKSHOP</p><h1>The Professor</h1></div>
   </header>
   <div id="tools" class="glass">
+   <button type="button" id="actuators" title="Highlight all 19 actuators · A" aria-label="Highlight all actuators" aria-pressed="false" aria-controls="tracePanel"><i data-icon="motor"></i><span>Actuators</span></button>
    <button type="button" id="photo" aria-label="Photo match" title="Compare two models at ten matched camera positions · P"><i data-icon="pair"></i><span>Photo match</span></button>
    <button type="button" id="lighting" aria-label="Inspection lighting" title="Inspection lighting · L" aria-pressed="false"><i data-icon="sun"></i><span>Lighting</span></button>
    <button type="button" id="cut" aria-label="Cutaway" aria-pressed="false" title="Show the drive train · C"><i data-icon="layers"></i><span>Cutaway</span></button>
@@ -43,16 +45,34 @@
    <div id="extraViews" class="glass" hidden></div>
   </nav>
   <button id="toggleDrives" class="glass" type="button" aria-label="Drive controls" aria-controls="panel" aria-expanded="false"><i data-icon="sliders"></i>Drives</button>
-  <aside id="panel" class="glass" aria-label="Arm drives">
-    <div class="panelHeading"><h2>Arm drives</h2><button id="collapse" aria-label="Collapse drive controls" title="Collapse drives"><i data-icon="close"></i></button></div>
+  <section id="tracePanel" class="glass" aria-label="Actuator trace" hidden>
+    <div class="traceTop">
+      <label class="traceChoice"><i class="swatch"></i><select id="traceSelect" aria-label="Select an actuator"></select><i data-icon="down"></i></label>
+      <button type="button" id="frameTrace" title="Frame this drive" aria-label="Frame this drive"><i data-icon="camera"></i></button>
+      <button type="button" id="hideTrace" aria-label="Hide actuator highlights" title="Hide highlights"><i data-icon="close"></i></button>
+    </div>
+    <div class="traceLegend" id="traceLegend"><span>Servo</span><span>Driven</span><span>Carried</span><button id="traceNote" aria-label="Drive details" aria-controls="traceText" aria-expanded="false"><b id="traceState"></b><i data-icon="info"></i></button></div>
+    <p id="traceText" aria-live="polite"></p>
+  </section>
+  <aside id="panel" class="glass" aria-label="Drive controls">
+    <div class="panelHeading"><div class="driveTabs" role="group" aria-label="Control group"><button id="tabArm" aria-pressed="true">Arms</button><button id="tabHead" aria-pressed="false">Head</button></div><button id="collapse" aria-label="Collapse drive controls" title="Collapse drives"><i data-icon="close"></i></button></div>
+    <div id="armPane">
     <div id="sides" role="group" aria-label="Robot side"><button data-side="left" aria-pressed="true">Left</button><button data-side="both" aria-pressed="false">Both</button><button data-side="right" aria-pressed="false">Right</button></div>
     <div id="drives"></div>
+    </div>
+    <div id="headPane" hidden>
+      <div id="headModes" role="group" aria-label="Head control mode"><button id="poseMode" aria-pressed="true">Head pose</button><button id="servoMode" aria-pressed="false">Individual servos</button></div>
+      <div id="headRanges"></div>
+      <div id="headValues" aria-label="Linked angles"></div>
+      <div class="headViews"><button id="seeFace"><i data-icon="camera"></i>Face</button><button id="seeLinks"><i data-icon="layers"></i>Inside head</button></div>
+      <div id="headStatus" role="status">Estimated travel and direction · simulation only</div>
+    </div>
     <div class="footer"><button id="zero" title="Reset all drives without moving the camera"><i data-icon="reset"></i>Reset pose</button><button id="info" title="Sources and controls"><i data-icon="info"></i>Guide</button></div>
   </aside>
   <section id="transport" class="glass" aria-label="Playback">
    <div id="track" hidden><div id="trackHeader"><span id="status" role="status"></span><span id="clock"></span></div><input type="range" id="seek" min="0" step=".02" value="0" aria-label="Playback position"></div>
    <div class="player">
-    <button type="button" id="tour" class="primary"><i data-icon="play"></i><span>Demo all joints</span></button>
+    <button type="button" id="tour" class="primary"><i data-icon="play"></i><span>Arm tour</span></button>
     <button type="button" id="gesture"><i data-icon="wave"></i><span>Play gesture</span></button>
     <label class="speed" title="Playback speed"><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><i data-icon="down"></i></label>
     <button type="button" id="home" title="Return to the opening view and pose · R" aria-label="Home"><i data-icon="home"></i></button>
@@ -136,21 +156,26 @@
  <h2>Explore the Professor</h2>
  <p>Drag to orbit, scroll or pinch to zoom, and right-drag to pan. Click a component for its function and source. Left and right follow the robot’s viewpoint.</p>
  <p>Drag a slider to pose the arm. Use the small play buttons to isolate a drive. The shoulder plate carries two independent pinion motors. Equal inputs twist the arm and opposing inputs tilt the yoke.</p>
- <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist, neck and jaw stay fixed.</p>
+ <p>Choose <strong>Head</strong> and play a nod. <strong>Inside head</strong> opens the shell. Switch between <strong>Head pose</strong> and <strong>Individual servos</strong> at any time. The two rods stay attached to the shared hub. A and B identify physical positions. Controller channels are unknown.</p>
+ <p><strong>Actuators</strong> reveals 19 modeled positions. Pick a motor in the model or list. Gold marks the motor, turquoise marks the drive path, and pale blue marks parts carried along. The four waist routes and the lower neck transmission are inferred.</p>
+ <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist stays fixed. The jaw and eyes move with the head.</p>
  <p>Choose <strong>Photo match</strong> to compare the earlier and revised models at ten camera positions. In Wipe mode, drag the divider across the jaw or the shoulder gears.</p>
- <div class="shortcuts"><kbd>P</kbd> Photo match <kbd>Space</kbd> Pause <kbd>C</kbd> Cutaway <kbd>L</kbd> Lighting <kbd>R</kbd> Home <kbd>H</kbd> Hide controls</div>
+ <div class="shortcuts"><kbd>A</kbd> Actuators <kbd>P</kbd> Photo match <kbd>Space</kbd> Pause <kbd>C</kbd> Cutaway <kbd>L</kbd> Lighting <kbd>R</kbd> Home <kbd>H</kbd> Hide controls</div>
  <a href="docs/field-notes.html" target="_blank" rel="noopener">Illustrated guide and measurements ↗</a>
 </dialog>
 <script src="assets/three.min.js"></script><script src="assets/OrbitControls.js"></script>
-<script src="assets/parts.js"></script>
+<script src="assets/parts.js?v=5.1"></script>
 <script src="assets/professor-head-data.js"></script><script src="assets/professor-head.js"></script>
 <script src="assets/professor-torso.js"></script>
 <script src="assets/professor-cad-data.js"></script><script src="assets/professor-cad.js"></script>
 <script src="assets/professor-rig.js"></script><script src="assets/gesture.js"></script>
-<script src="assets/exterior.js"></script><script src="assets/garage.js"></script>
+<script src="assets/actuators.js?v=5.1"></script>
+<script src="assets/head-motion.js?v=5.1"></script><script src="assets/head-interior.js?v=5.1"></script>
+<script src="assets/exterior.js?v=5.1"></script><script src="assets/garage.js"></script>
 <script src="assets/lighting.js"></script>
-<script src="assets/clearance.js"></script><script src="assets/inspect.js"></script>
-<script src="assets/icons.js"></script><script src="assets/director.js"></script>
-<script src="assets/batches.js"></script><script src="assets/movement.js"></script><script src="assets/photo-index.js"></script><script src="assets/match.js"></script>
-<script src="assets/workshop.js"></script>
+<script src="assets/clearance.js?v=5.1"></script><script src="assets/inspect.js?v=5.1"></script>
+<script src="assets/icons.js?v=5.1"></script><script src="assets/director.js?v=5.1"></script>
+<script src="assets/batches.js?v=5.1"></script><script src="assets/movement.js?v=5.1"></script><script src="assets/photo-index.js"></script><script src="assets/match.js?v=5.1"></script>
+<script src="assets/head-tools.js?v=5.1"></script>
+<script src="assets/workshop.js?v=5.1"></script>
 </body></html>

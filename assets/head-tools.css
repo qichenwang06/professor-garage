@@ -1,0 +1,137 @@
+/* Mechanical views share the Garage colours and the established shelf. */
+:root{--aqua:#69e3d3;--sky:#b4d6eb}
+.driveTabs{display:flex;gap:20px}
+.driveTabs button{padding:0;margin:0;font-size:17px;font-weight:630;letter-spacing:-.025em;width:auto;position:relative;height:29px}
+.driveTabs button[aria-pressed=true]{color:#fff}
+.driveTabs button[aria-pressed=true]::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;border-radius:2px;background:var(--gold)}
+#headModes{display:flex;gap:2px;background:#060d0d77;border-radius:10px;padding:3px;margin:16px 0 9px}
+#headModes button{flex:auto;padding:9px 5px;color:#cbd8d6;font-size:12px}
+#headModes [aria-pressed=true]{background:var(--gold);color:#1b2a27;font-weight:650}
+#headRanges label{cursor:pointer}
+#headValues{display:grid;grid-template-columns:repeat(3,1fr);margin:7px 0 15px;padding:12px 0;background:#0d171755;border:1px solid #cadbd316;border-radius:10px}
+#headValues div{display:grid;gap:5px;place-items:center;color:#b8cdca;font-size:11px}
+#headValues div+div{border-left:1px solid var(--line)}
+#headValues output{color:var(--aqua);font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+.headViews{display:flex;gap:7px}
+.headViews button{flex:auto;background:#e6fffd10;border:1px solid var(--line);font-size:12px;gap:6px;padding:9px 5px}
+.headViews svg{width:16px;height:16px;color:var(--gold)}
+#headStatus{font-size:12px;line-height:1.45;margin:12px 0;color:#bdc9c7}
+#headStatus.blocked{color:#ffd697}
+#tracePanel{position:absolute;top:calc(var(--pad) + 62px);right:var(--pad);width:267px;padding:12px 14px 13px;background:rgba(17,32,33,.94)}
+.traceTop,.traceChoice,.traceLegend,.traceLegend span{display:flex;align-items:center}
+.traceTop{gap:5px;justify-content:space-between}
+.traceChoice{position:relative;flex:1 1 auto;min-width:0}
+.traceChoice select{color:#ffe1a3;width:100%;height:32px;padding:0 17px 0 15px;text-overflow:ellipsis;font-size:13px;font-weight:630;appearance:none;-webkit-appearance:none}
+.traceChoice i{position:absolute;right:0;pointer-events:none}
+.traceChoice svg{width:14px;height:14px}
+.traceChoice .swatch,.traceLegend span:before{height:8px;width:8px;border-radius:100%;background:var(--gold);content:''}
+.traceChoice .swatch{left:0;box-shadow:0 0 10px #ffc3518a}
+.traceLegend{gap:10px;font-size:10px;color:#d8e3e2;margin-top:10px}
+.traceLegend b{margin-left:auto;font-weight:500;color:#bed0cc}
+.traceLegend span{gap:4px}
+.traceLegend span:nth-child(2):before{background:#36ebd6}
+.traceLegend span:last-of-type:before{background:var(--sky)}
+.traceTop button{width:28px;height:30px;flex:none;color:#bfcecb}
+.traceTop button svg{width:16px;height:16px}
+#traceText{color:#c2d0cf;font-size:12px;line-height:1.5;margin:7px 0 0}
+#tools #actuators[aria-pressed=true]{color:#ffcf80;background:#ffce7625}
+@media(max-width:1540px){
+ #tools button span{display:none}
+ #tools button{padding:0 8px}
+}
+@media(max-width:1050px){
+ #headModes button{font-size:11.5px}
+ #tracePanel{width:232px;padding:10px}
+ .traceLegend{gap:7px}
+ #headValues output{font-size:11px}
+}
+@media(max-width:900px),(max-height:600px){
+ #tracePanel{top:120px;right:var(--pad);width:230px;z-index:3}
+ #tools button{padding:0}
+ #traceText{font-size:11px}
+ #extraViews{max-height:calc(100dvh - 110px);overflow:auto}
+}
+@media(max-width:600px){
+ #mast p{font-size:8px;letter-spacing:.15em}
+ #mast h1{font-size:17px}
+ #mast img{width:30px;height:30px}
+ #mast{gap:6px;height:40px}
+ #tools{gap:0}
+ #tracePanel{width:min(270px,calc(100vw - 28px));padding:5px 10px}
+ #traceText{display:none}
+ .traceLegend{margin:0 0 4px}
+ #headStatus{font-size:11px}
+}
+@media(max-width:600px) and (min-height:601px){
+ body.headControls #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(47dvh,360px)}
+ body.headControls .panelHeading{padding-right:0}
+ body.headControls:not(.collapsed) #tracePanel{top:61px}
+ #headModes{position:absolute;top:9px;left:126px;right:47px;margin:0}
+ #headModes button{font-size:11px;padding:7px 3px}
+ body.headControls .driveTabs{gap:13px}
+ body.headControls .driveTabs button{font-size:15px}
+ #headRanges{display:grid;gap:2px;margin-top:9px}
+ #headRanges .drive{display:flex;align-items:center;padding:0;margin:0;height:38px}
+ #headRanges .driveRow{display:contents}
+ #headRanges .driveName{width:74px;font-size:13px}
+ #headRanges input{order:2;width:0;flex:1;height:30px}
+ #headRanges output{order:3;width:65px;text-align:right;margin-right:6px}
+ #headRanges .jog{order:4;width:30px;height:30px}
+ #headValues{margin:4px 0 7px;padding:7px 0}
+ #headValues div{display:flex;gap:5px;justify-content:center}
+ #headValues output{font-size:11px}
+ #headStatus{margin:7px 0 6px}
+ body.headControls .footer{padding-top:2px}
+ .headViews button{padding:7px 0}
+ body.headControls #hint{bottom:auto;top:98px}
+}
+@media(max-width:374px){
+ #mast img{display:none}
+ #headModes{left:108px;right:36px}
+ #headModes button{font-size:10px}
+ .driveTabs{gap:9px}
+ #tools button,#tools button:last-child{width:30px;min-width:30px}
+}
+@media(max-height:600px){#tracePanel{top:110px}#traceText{display:none}#headRanges .drive{padding:1px 0}#headStatus{margin:5px 0}}
+
+
+#traceNote{margin-left:auto;padding:0;gap:4px;font:inherit;color:var(--sky)}
+#traceNote i{display:none}
+#traceNote svg{width:14px;height:14px}
+@media(min-width:601px) and (min-height:601px){
+ #tracePanel.details #traceText{display:none}
+}
+@media(min-width:1250px) and (max-width:1540px){
+ #tools #actuators span{display:inline}
+ #tools #actuators{gap:5px}
+}
+@media(max-width:600px),(max-height:600px){
+ #traceNote i{display:flex}
+ #traceNote{min-height:22px}
+ #tracePanel.details #traceText{display:block}
+ .traceLegend{gap:7px}
+}
+@media(max-width:600px) and (min-height:601px){
+ body.tracing:not(.headControls) #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(47dvh,360px)}
+ body.tracing:not(.collapsed) #tracePanel{top:61px}
+ body.tracing .driveTabs{gap:13px}
+ body.tracing .driveTabs button{font-size:15px}
+ body.tracing #sides{position:absolute;top:9px;left:126px;right:47px;margin:0}
+ body.tracing #sides button{font-size:11px;padding:7px 0;min-width:0;flex:1}
+ body.tracing #drives{display:grid;gap:2px;margin-top:9px}
+ body.tracing #drives .drive{display:flex;align-items:center;height:35px;margin:0;padding:0}
+ body.tracing #drives .driveRow{display:contents}
+ body.tracing #drives .driveName{width:85px;justify-content:flex-start;font-size:12px}
+ body.tracing #drives input{order:2;width:0;flex:1;height:30px}
+ body.tracing #drives output{order:3;min-width:50px;text-align:right;margin-right:5px}
+ body.tracing #drives .jog{order:4}
+ body.tracing .footer{padding-top:2px}
+}
+@media(min-width:601px) and (max-height:600px){
+ body.tracing:not(.collapsed) #tracePanel{top:64px}
+}
+@media(max-width:600px) and (max-height:600px){
+ body.tracing:not(.collapsed) #tracePanel{top:64px}
+ body.tracing:not(.collapsed) #panel{top:137px;max-height:calc(100% - 216px);width:calc(100% - 28px)}
+}
+body.focus #tracePanel,body.matching #tracePanel{display:none}

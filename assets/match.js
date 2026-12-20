@@ -224,6 +224,13 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
     restoreHash=location.hash.startsWith('#match/')?'':location.hash;
     restore={mobile:mobile.matches,cut:getCut(),qs:Object.values(arms).map(a=>a.q.slice()),enabled:controls.enabled};
     controls.enabled=false;inspection.clear();cut(false);
+    // The survey views are independent historical compositions. Suppress
+    // the working linkage and use its neutral shell frame for the survey.
+    if(exterior.linkage){
+      exterior.linkage.moving.visible=false;
+      const {pos,rot}=exterior.linkage.transforms(window.ProfessorMotion.home);
+      exterior.head.position.copy(pos);exterior.head.quaternion.copy(rot);
+    }
     studyLight=lightOn();if(studyLight)lighting.setInspection(false);
     for(const a of Object.values(arms)){a.q=[0,0,0,0,0,0];applyArm(a)}
     active=true;box.hidden=false;document.body.classList.add('matching');screen.appendChild(canvas);
@@ -233,7 +240,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  function leave(){
     if(!active)return;
     for(const [g,[p,q]] of prior){g.position.copy(p);g.quaternion.copy(q)}
-    prior.clear();window.recallPhotoAssembly(arms,null);exterior.matchPose?.(null,null);
+    prior.clear();exterior.linkage?.restore();window.recallPhotoAssembly(arms,null);exterior.matchPose?.(null,null);
     active=false;imgRequest++;tips.clear();details(false);box.hidden=true;orbit.enabled=false;
     $('stage').inert=false;$('hud').inert=false;document.body.classList.remove('matching');
     stage.prepend(canvas);source.removeAttribute('src');

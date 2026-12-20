@@ -47,7 +47,9 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
     }
     stationary.push(...bands.values());
   });
-  for(const k of ['frame','waist','shelf','head'])for(const g of exterior[k].children)obstacle(g);
+  // Keep the upper edge of the collar separate for the jaw sweep.
+  const collar=tree(stationary.filter(b=>b.y1>1.45));
+  for(const k of ['frame','waist','shelf'])for(const g of exterior[k].children)obstacle(g);
   for(const k of ['neck','electronics','strap'])obstacle(exterior[k]);
   // The cable bundles span the chest and the electronics bay. One box
   // around all of them would also close the open area between the posts.
@@ -158,6 +160,73 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
     return null;
   }
   const rigs=new Map(Object.values(arms).map(a=>[a,makeRig(a)]));
+  // Head panels move relative to the neck. Enclose whole triangles in
+  // small boxes in the flange frame. Refit the boxes for each trial rather
+  // than depending on the visible pose, the camera, or cutaway state.
+  const joint=exterior.linkage, skull=unit(), bands=[],headBounds=bounds();
+  const invHead=exterior.head.matrixWorld.clone().invert();
+  exterior.head.traverseVisible(o=>{
+    if(!o.isMesh||o.userData.renderBatch)return;
+    const frame=invHead.clone().multiply(o.matrixWorld),points=o.geometry.attributes.position;
+    const ix=o.geometry.index,span=new T.Box3(),boxes=new Map(),u=new T.Vector3();
+    for(let i=0;i<(ix?.count||points.count);i+=3){
+      span.makeEmpty();
+      for(let j=0;j<3;j++)span.expandByPoint(u.fromBufferAttribute(points,ix?ix.getX(i+j):i+j).applyMatrix4(frame));
+      const d=span.getCenter(u);
+      const k=Math.floor(d.x/.025)*10000+Math.floor(d.y/.025)*100+Math.floor(d.z/.025);
+      if(!boxes.has(k))boxes.set(k,span.clone());else boxes.get(k).union(span);
+    }
+    for(const box of boxes.values()){
+      bands.push({...bounds(),name:o.name,c:box.getCenter(new T.Vector3()),h:box.getSize(new T.Vector3()).multiplyScalar(.5),m:skull.elements});
+    }
+  });
+  let stamp='';
+  const scale=new T.Vector3(1,1,1);
+  function setSkull(q){
+    const id=q?[q.turn,q.nod,q.tilt].join('/'):'home';
+    if(stamp===id)return;
+    stamp=id;
+    if(joint&&q){
+      const {pos,rot}=joint.transforms(q);
+      skull.compose(pos,rot,scale);
+    }else skull.copy(exterior.head.matrixWorld);
+    reset(headBounds);
+    for(const b of bands){place(b);union(headBounds,b)}
+  }
+  function shellHit(rig){
+    if(!intersects(rig.total,headBounds))return null;
+    for(const g of rig.groups){
+      if(!intersects(g,headBounds))continue;
+      for(const node of bands){
+        if(!intersects(g,node))continue;
+        for(const b of parts(g))if(intersects(b,node))return b.name+' / '+node.name;
+      }
+    }
+    return null;
+  }
+  function against(b,p){
+    if(!intersects(b,p))return null;
+    if(!p.children)return p.name;
+    return against(b,p.children[0])||against(b,p.children[1]);
+  }
+  function headConflict(q){
+    setSkull(q);
+    if(intersects(headBounds,collar))for(const b of bands){
+      const hit=against(b,collar);
+      if(hit)return b.name+' / '+hit;
+    }
+    // A 4.25 mm post traverses a 16 mm deck opening 43 mm above
+    // the shared pivot. Include the enlarged projection when inclined.
+    const c=Math.cos(q.nod*rad)*Math.cos(q.tilt*rad);
+    if(c<=0||(43*Math.sqrt(Math.max(0,1-c*c))+4.25)/c>15.6)return 'Upright shaft / deck opening';
+    for(const [arm,rig] of rigs){
+      rig.pose(arm.q);
+      const hit=shellHit(rig);
+      if(hit)return (arm.name==='left'?'Left':'Right')+' arm · '+hit;
+    }
+    return null;
+  }
+  joint?.check(headConflict);
   const partner=a=>a===arms.left?arms.right:arms.left;
   function limits(q) {
     if(q.length!==6||!q.every(Number.isFinite))return 'Invalid position';
@@ -171,6 +240,8 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
   function contact(one,other,q){
     const bad=limits(q);if(bad)return bad;
     one.pose(q);
+    setSkull(joint?.q);
+    const atHead=shellHit(one);if(atHead)return atHead;
     if(intersects(one.total,body))for(const g of one.groups){
       const hit=obstacleHit(g,body);if(hit)return hit;
     }
@@ -216,5 +287,23 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
     }
     return end.slice();
   }
-  return {constrain,conflict};
+  function constrainPlayback(arm,start,end){
+    // The original arm track is prechecked at Home. Only the head
+    // envelope changes while replaying it under a new neck pose.
+    const q=joint?.q;
+    if(!q||!(q.turn||q.tilt||q.nod))return end;
+    const rig=rigs.get(arm);
+    setSkull(q);
+    const d=end.map((x,i)=>x-start[i]);
+    const n=Math.max(1,Math.ceil(d.reduce((t,x,i)=>t+Math.abs(x)*travel[i]*rad,0)/spacing));
+    let accepted=start;
+    for(let k=1;k<=n;k++){
+      const trial=k===n?end:start.map((x,i)=>x+d[i]*k/n);
+      rig.pose(trial);
+      if(shellHit(rig))break;
+      accepted=trial;
+    }
+    return accepted;
+  }
+  return {constrain,conflict,headConflict,constrainPlayback};
 };

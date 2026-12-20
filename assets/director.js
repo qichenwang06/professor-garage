@@ -6,6 +6,8 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
     Full:[[-.7,1.19,3.365],[0,.885,0]],
     Front:[[0,1.21,3.44],[0,.885,0]],
     Rear:[[0,1.21,-3.44],[0,.885,0]],
+    Face:[[-.295,1.713,.711],[0,1.664,.093]],
+    Linkage:[[.029,1.841,-.143],[0,1.664,.076]],
     Portrait:[[-.342,1.627,1.216],[0,1.533,0]],
     Chest:[[.08,1.42,.86],[0,1.335,0]],
     Shoulders:[[.61,1.51,.47],[.203,1.35,0]],
@@ -19,7 +21,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
     Left:[[3.46,1.235,.16],[0,.875,0]],
     Right:[[-3.46,1.235,.16],[0,.875,0]]
   };
-  const primary=['Garage','Front','Rear','Chest'], autoCut=['Chest','Motors','Pinions'], mirror=['Shoulders','Motors','Pinions','Elbow','Forearm','Wrist'];
+  const primary=['Garage','Front','Rear','Chest'], autoCut=['Linkage','Chest','Motors','Pinions'], mirror=['Shoulders','Motors','Pinions','Elbow','Forearm','Wrist'];
   const nav=document.getElementById('viewList'), extra=document.getElementById('extraViews'), more=document.getElementById('more');
   let current='Garage',tween=null,fixed=true,fit=1, lastSize='';
   function menu(on){extra.hidden=!on;more.setAttribute('aria-expanded',String(on));}
@@ -59,8 +61,13 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
     const offset=follow(name);target.add(offset);pos.add(offset);
     const tall=['Full','Front','Garage','Left','Right','Rear'].includes(name);
     const ratio=stage.clientWidth/stage.clientHeight;
+    const trace=document.body.classList.contains('tracing')&&!document.body.classList.contains('focus');
+    const drawer=(document.body.classList.contains('headControls')||trace)&&!document.body.classList.contains('collapsed')&&!document.body.classList.contains('focus')&&stage.clientWidth<=600&&stage.clientHeight>600;
+    const available=drawer ? stage.clientHeight-document.getElementById('panel').getBoundingClientRect().height-190 : stage.clientHeight;
     let factor=tall ? Math.max(1,.45/Math.max(.2,ratio)) : Math.max(1,(name==='Portrait'?.86:name==='Electronics'?.57:.88)/ratio);
+    if(drawer)factor=Math.max(factor,stage.clientHeight/Math.max(205,available)*(name==='Linkage'?.86:.94));
     if(tall)factor*=fit;
+    if(trace&&!drawer&&stage.clientWidth<=600&&stage.clientHeight>600&&tall)factor*=1.115;
     if(tall&&stage.clientWidth<=530&&ratio<.5)factor*=1.046;
     return {pos:pos.sub(target).multiplyScalar(factor).add(target),target};
   }
@@ -104,9 +111,11 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side}) 
     const w=stage.clientWidth,h=stage.clientHeight;
     const desk=!matchMedia('(max-width:900px),(max-height:600px)').matches;
     const hud=!document.body.classList.contains('focus');
-    const shift=desk && hud && !document.body.classList.contains('collapsed') ? (document.getElementById('panel').getBoundingClientRect().right+12)/2 : 0;
-    const vertical=hud&&w<=900&&h>600?-12:0;
-    const size=[w,h,shift,hud].join('/');
+    const trace=hud&&document.body.classList.contains('tracing');
+    const shift=(desk || (w>600&&w>h*.89)) && hud && !document.body.classList.contains('collapsed') ? (document.getElementById('panel').getBoundingClientRect().right+12)/2 : 0;
+    const drawer=hud&&w<=600&&h>600&&(document.body.classList.contains('headControls')||trace)&&!document.body.classList.contains('collapsed');
+    const vertical=drawer?(document.getElementById('panel').getBoundingClientRect().height+70-(document.body.classList.contains('tracing')?115:60))/2:hud&&w<=900&&h>600?(trace&&w<=600?-47:-12):0;
+    const size=[w,h,shift,vertical,hud,trace].join('/');
     if(size===lastSize)return;
     lastSize=size;
     fit=hud?Math.max(1.017,.76/Math.max(.53,1-(h>600?205:117)/h)):.948;

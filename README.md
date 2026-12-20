@@ -4,7 +4,15 @@
 
 [![The gold and teal Professor robot beside the workshop bench, rendered in 3D](previews/Workshop.jpg)](https://qichenwang06.github.io/professor-garage/)
 
-Select **Demo all joints** to see how the Professor moves. Pause the tour to inspect a part, then drag to orbit or pinch to zoom. On a phone, tap **Drives** to open the sliders.
+[**Open the moving head**](https://qichenwang06.github.io/professor-garage/#Linkage&head-a&drives) · [**Reveal all 19 actuators**](https://qichenwang06.github.io/professor-garage/#Front&actuators)
+
+Play **Nod** under **Head pose**. Switch to **Individual servos** to hold the angle, then move **Head A**. Its disc turns while B holds. The two silver rods keep the same length as the deck tips. On a phone, tap **Drives** to open the controls.
+
+[![A gold servo and a teal disc, link and central pivot shown through the cutaway head](previews/HeadLinkage.jpg)](https://qichenwang06.github.io/professor-garage/#Linkage&head-a&servos&drives)
+
+Toggle **Actuators**, then pick a motor through the covers or from the list. Gold identifies the motor, teal follows the drive and pale blue shows parts it carries. The 19 positions include six per arm, two in the head, one at the neck and four at the waist. The waist traces are provisional and stay still. The model moves independently of the physical robot.
+
+Select **Arm tour** to inspect both arms. Pause, drag to orbit and pinch to zoom.
 
 | Explore | What to try |
 | --- | --- |
@@ -13,11 +21,11 @@ Select **Demo all joints** to see how the Professor moves. Pause the tour to ins
 | [Electronics](https://qichenwang06.github.io/professor-garage/#Electronics) | Look behind the stand and select a board to inspect it. |
 | [Photo match](https://qichenwang06.github.io/professor-garage/#match/A032) | Choose **Head** and drag the **Wipe** divider across the jaw to compare the two models. |
 
-**Keyboard** &nbsp; `Space` pauses playback, `C` toggles cutaway, `L` changes lighting, `H` hides controls, `P` opens Photo match and `R` resets the view.
+**Keyboard** &nbsp; `A` reveals the actuators, `Space` pauses playback, `C` toggles cutaway, `L` changes lighting, `H` hides controls, `P` opens Photo match and `R` resets the view.
 
 ## About this reconstruction
 
-The model follows workshop photographs, video and measurements. The gesture recreates visible poses. Travel limits, hidden clearances and wiring are estimates for the simulation. The [comparison study](https://qichenwang06.github.io/professor-garage/docs/photo-match.html) measures visible alignment in image pixels.
+The model follows workshop photographs, video and measurements. The gesture recreates visible poses. The open head was moved by hand. Both drive signs, the rod dimensions and the connection to the lower neck drive are estimates. Travel limits, hidden clearances and wiring are estimates for the simulation. The [comparison study](https://qichenwang06.github.io/professor-garage/docs/photo-match.html) measures visible alignment in image pixels.
 
 The website ships with renders, interactive meshes and camera data. The original photographs, recordings, scan and editable CAD assemblies are excluded. **Open photos** lets anyone who has a matching full-size workshop JPEG compare it in their browser. The viewer checks the view code and dimensions locally. It does not upload the image.
 

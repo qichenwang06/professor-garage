@@ -90,7 +90,7 @@ function createMovement({arms,redraw,choose,sideChanged,notify,clearance}) {
   function buttons(){
     for(const id of ['tour','gesture']){
       const btn=el(id),running=current?.type===id;
-      btn.querySelector('span').textContent=running?(current.paused?'Resume':'Pause')+(id==='tour'?' tour':' gesture'):id==='tour'?'Demo all joints':'Play gesture';
+      btn.querySelector('span').textContent=running?(current.paused?'Resume':'Pause')+(id==='tour'?' tour':' gesture'):id==='tour'?'Arm tour':'Play gesture';
       btn.querySelector('i').innerHTML=icon(running&&!current.paused?'pause':id==='tour'?'play':'wave');
     }
     el('track').hidden=!current;
@@ -111,6 +111,7 @@ function createMovement({arms,redraw,choose,sideChanged,notify,clearance}) {
   }
   function sample(seconds,force=false){
     const m=current;if(!m)return;
+    const previous=Object.values(arms).map(a=>a.q.slice());
     const t=m.t=T.MathUtils.clamp(seconds,0,m.total);
     if(m.type==='tour'){
       const i=Math.min(steps.length,Math.floor(t/stageSec)),step=steps[i];
@@ -142,7 +143,10 @@ function createMovement({arms,redraw,choose,sideChanged,notify,clearance}) {
       const def=defs[m.key],amount=Math.sin(Math.PI*t/m.total)**2;
       for(const s of active())write(arms[s],m.key,def.peak*amount);
     }
-    for(const a of Object.values(arms))applyArm(a);
+    Object.values(arms).forEach((a,i)=>{
+      if(clearance?.constrainPlayback)a.q=clearance.constrainPlayback(a,previous[i],a.q);
+      applyArm(a);
+    });
     const str=m.label;
     if(str!==prevText){el('status').textContent=str;prevText=str;}
     el('seek').value=t;paintRange(el('seek'));el('clock').textContent=t.toFixed(1)+' / '+m.total.toFixed(1)+' s';
