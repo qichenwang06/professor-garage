@@ -3,7 +3,7 @@
    come from the installed meshes at Home, before any draw-call batching. */
 'use strict';
 window.createClearance=function createClearance({T,robot,exterior,arms,observeFrames}) {
-  const rad=Math.PI/180, {solveElbow}=window.ProfessorRig;
+  const rad=Math.PI/180, {solveElbow,pairedStep,pairBounds}=window.ProfessorRig;
   const travel=[.57,.57,.31,.075,.016,.57]; // Distances in m per rad for sweep sampling.
   const spacing=.0025, pad=.0015;
   const home=solveElbow(0);
@@ -240,9 +240,9 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
   function limits(q) {
     if(q.length!==6||!q.every(Number.isFinite))return 'Invalid position';
     const [lift,roll,bend,turn,wrist,yoke]=q;
-    if(yoke < -18-1e-8 || yoke > 4+1e-8)return 'Yoke stop';
+    if(yoke < -pairBounds.up-1e-8 || yoke > pairBounds.down+1e-8)return 'Yoke stop';
     if(lift < -20-1e-8 || lift > 72+1e-8)return 'Chain stop';
-    if(Math.abs(roll)+2*Math.abs(yoke)>60+1e-8)return 'Pinion stop';
+    if(Math.abs(roll)+pairBounds.ratio*Math.abs(yoke)>pairBounds.roll+1e-8)return 'Pinion stop';
     if(bend<0||bend>85||Math.abs(turn)>76||Math.abs(wrist)>42)return 'Distal stop';
     return null;
   }
@@ -271,12 +271,12 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
     return contact(rigs.get(a),other,q);
   }
   function constrain(a,start,end) {
-    if(end.length!==6||!end.every(Number.isFinite))return start.slice();
+    if(!pairedStep(start,end))return start.slice();
     const one=rigs.get(a),other=rigs.get(partner(a));
     other.pose(partner(a).q);
     // Bound the distance swept between samples, even if the final pose clears
     // the obstruction. Interpolate all coordinates with one scalar so the
-    // other pinion holds when only one servo is commanded.
+    // two pinions slow and stop at the very same fraction of travel.
     const delta=end.map((v,i)=>v-start[i]), sample=start.slice();
     const distance=delta.reduce((s,d,i)=>s+Math.abs(d)*rad*travel[i],0);
     if(!Number.isFinite(distance)||distance>10)return start.slice();
@@ -297,6 +297,7 @@ window.createClearance=function createClearance({T,robot,exterior,arms,observeFr
     return end.slice();
   }
   function constrainPlayback(arm,start,end){
+    if(!pairedStep(start,end)||limits(end))return start.slice();
     // The original arm track is prechecked at Home. Only the head
     // envelope changes while replaying it under a new neck pose.
     const q=joint?.q;

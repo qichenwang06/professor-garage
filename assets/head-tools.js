@@ -40,6 +40,9 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
    scene.add(new T.HemisphereLight(0xffffff,0x8b9baf,.46),light);
    scenes.push({scene,light});materials.push(mat);
  }
+ // Reuse one section material per color so the overlay follows the
+ // same rear opening when the sleeve is shown as a cutaway.
+ const sectionMaterials=materials.map(mat=>mat.clone());
  function ink(m,layer){
    if(!cache.has(m)){
      const o=m.isInstancedMesh?new T.InstancedMesh(m.geometry,materials[layer],m.count):new T.Mesh(m.geometry,materials[layer]);
@@ -52,7 +55,12 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  }
  function paint(){
    if(!state.trace)return;
-   for(const {o,m} of overlays){
+   for(const {o,m,layer} of overlays){
+     const planes=m.material?.clippingPlanes;
+     if(planes?.length){
+       sectionMaterials[layer].clippingPlanes=planes;
+       o.material=sectionMaterials[layer];
+     }else o.material=materials[layer];
      o.visible=fitted(m);
      if(o.geometry!==m.geometry)o.geometry=m.geometry;
      o.matrix.copy(m.matrixWorld);o.matrixWorldNeedsUpdate=true;
@@ -104,7 +112,7 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  function frame(){
    const item=byId.get(state.id);
    if(!item){director.choose('Front');return}
-   if(item.area==='Head & neck')show('head',false);
+   if(item.area==='Head & neck'){show('head',false);if(item.id==='neck-lean')mode('drives')}
    if(item.area.endsWith('arm')){
      show('arm',false);manager.setSide(item.id.split('-')[0]);
    }
@@ -136,17 +144,17 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
    return true;
  };
  const labels={turn:'Turn',nod:'Nod',tilt:'Tilt',lean:'Neck lean',a:'Head A',b:'Head B',yaw:'Neck turn'};
- const keys=()=>state.mode==='pose'?['turn','nod','tilt','lean']:['turn','a','b'];
+ const keys=()=>state.mode==='pose'?['turn','nod','tilt','lean']:['turn','a','b','lean'];
  const angle=v=>(Math.abs(v)<.005?'0':(+v.toFixed(2)).toString().replace('-','−'))+'°';
- const normal='Estimated angles · Neck lean was moved by hand.';
- const replayButton=$('chestReplay'),clipAt=name=>host.ProfessorChestClips[name==='Bracket'?'Axle':name];
+ const normal='Estimated angles · Lean servo inside the green tube.';
+ const replayButton=$('chestReplay'),clipAt=name=>host.ProfessorChestClips[name==='Bracket'||name==='Lean'?'Axle':name];
  function viewChanged(name){
     if(state.demo?.clip)halt();
     replayButton.title=clipAt(name)?.channel==='lean'?'Replay the hand lean at 00:53–00:59':'Replay the collar turn at 00:08–00:11';
  }
  function replay(){
    if(state.demo?.clip){halt();return}
-   manager.stop();mode('pose');
+   manager.stop();if(director.current!=='Lean')mode('pose');
    if(!clipAt(director.current))director.choose('NeckDrive',true);
    const clip=clipAt(director.current),k=clip.channel;
    // Drive one degree of freedom from each observed interval. The same
@@ -173,7 +181,7 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
      range.style.setProperty('--pct',(50+50*q[k]/M.limits[k])+'%');
      output.textContent=angle(q[k]);range.setAttribute('aria-valuetext',output.textContent);
      const running=state.demo?.k===k;
-     const picked=state.trace&&state.id===({a:'head-a',b:'head-b',turn:'neck'})[k];
+     const picked=state.trace&&state.id===({a:'head-a',b:'head-b',turn:'neck',lean:'neck-lean'})[k];
      row.classList.toggle('active',!!(picked||running));
      if(jog.dataset.action!==(running?'pause':'play')){
        jog.dataset.action=running?'pause':'play';
@@ -234,8 +242,8 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
      jog.onclick=()=>start(k);
      return {k,range,jog,output,row};
    });
-   $('headValues').innerHTML=(pose?['turn','a','b']:['turn','nod','tilt']).map(k=>
-       '<div><span>'+(pose&&k==='turn'?'Neck':labels[k])+'</span><output data-angle="'+k+'"></output></div>').join('');
+   $('headValues').innerHTML=(pose?['turn','a','b','lean']:['turn','nod','tilt','lean']).map(k=>
+       '<div><span>'+(pose&&k==='turn'?'Turn':k==='lean'?'Lean':labels[k])+'</span><output data-angle="'+k+'"></output></div>').join('');
    sync();
  }
  function show(page,reframe=true){
@@ -246,9 +254,9 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
    if(!isHead)halt();
    if(reframe&&isHead){
      manager.stop();
-     if(!['Linkage','Ear','Neck','NeckDrive','Bracket','Axle'].includes(director.current))director.choose('Face');
+     if(!['Linkage','Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(director.current))director.choose('Face');
    }
-   if(reframe&&!isHead&&['Linkage','Face','Ear','Neck','NeckDrive','Bracket','Axle'].includes(director.current))director.choose('Front');
+   if(reframe&&!isHead&&['Linkage','Face','Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(director.current))director.choose('Front');
    $('panel').scrollTop=0;
    director.resize();sync();
  }
@@ -258,6 +266,7 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  $('seeDrive').onclick=()=>director.choose('NeckDrive');
  $('seeSide').onclick=()=>director.choose('Bracket');
  $('seeAxle').onclick=()=>director.choose('Axle');
+ $('seeLean').onclick=()=>director.choose('Lean');
  replayButton.onclick=replay;
  $('seeNeck').onclick=()=>director.choose('Neck');
  $('seeFace').onclick=()=>director.choose('Face');

@@ -12,13 +12,13 @@
 <link rel="icon" href="assets/mark.svg">
 <link rel="canonical" href="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:title" content="The Professor · TSJ Workshop">
-<meta property="og:description" content="Look inside the chest in 3D. Move the head and arms, replay the neck mechanism and trace all 19 actuators.">
+<meta property="og:description" content="Look inside the chest in 3D. Move the head and arms, replay the neck mechanism and trace all 20 actuators.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:image" content="https://qichenwang06.github.io/professor-garage/previews/Workshop.jpg">
 <meta property="og:image:alt" content="The gold and teal robot in a 3D model of the workshop">
 <script src="assets/boot.js"></script>
-<link rel="stylesheet" href="assets/head-tools.css?v=7.0">
+<link rel="stylesheet" href="assets/head-tools.css?v=8.0">
 </head>
 <body>
 <main id="stage" aria-label="Three-dimensional garage and Professor robot">
@@ -32,7 +32,7 @@
     <div><p>TSJ &ensp;/&ensp; WORKSHOP</p><h1>The Professor</h1></div>
   </header>
   <div id="tools" class="glass">
-   <button type="button" id="actuators" title="Highlight all 19 actuators · A" aria-label="Highlight all actuators" aria-pressed="false" aria-controls="tracePanel"><i data-icon="motor"></i><span>Actuators</span></button>
+   <button type="button" id="actuators" title="Highlight all 20 actuators · A" aria-label="Highlight all actuators" aria-pressed="false" aria-controls="tracePanel"><i data-icon="motor"></i><span>Actuators</span></button>
    <button type="button" id="photo" aria-label="Photo match" title="Compare two models at 48 matched camera positions · P"><i data-icon="pair"></i><span>Photo match</span></button>
    <button type="button" id="lighting" aria-label="Inspection lighting" title="Inspection lighting · L" aria-pressed="false"><i data-icon="sun"></i><span>Lighting</span></button>
    <button type="button" id="cut" aria-label="Cutaway" aria-pressed="false" title="Show the drive train · C"><i data-icon="layers"></i><span>Cutaway</span></button>
@@ -59,6 +59,11 @@
     <div id="armPane">
     <div id="sides" role="group" aria-label="Robot side"><button data-side="left" aria-pressed="true">Left</button><button data-side="both" aria-pressed="false">Both</button><button data-side="right" aria-pressed="false">Right</button></div>
     <div id="drives"></div>
+    <div id="pinionPair" role="group" aria-label="Paired shoulder pinions" title="Readings from home, viewed from outside the shoulder. Arrows show the direction of motion.">
+      <div class="pairRow pairKey"><b id="pairState">Linked</b><span>Pinion 1</span><span>Pinion 2</span></div>
+      <div class="pairRow" id="pair-left"><span>Left</span><output id="left-B"></output><output id="left-C"></output></div>
+      <div class="pairRow" id="pair-right"><span>Right</span><output id="right-B"></output><output id="right-C"></output></div>
+    </div>
     </div>
     <div id="headPane" hidden>
       <div id="headModes" role="group" aria-label="Head control mode"><button id="poseMode" aria-pressed="true">Head pose</button><button id="servoMode" aria-pressed="false">Individual servos</button></div>
@@ -73,6 +78,7 @@
       <div class="headViews chestTools" role="group" aria-label="Chest mechanism">
         <button id="seeDrive" title="Inspect the lower servo and its connection to the green drum">Drive</button>
         <button id="seeSide" title="See the free space behind the side plate">Side</button>
+        <button id="seeLean" title="See the lean servo inside the green neck tube">Lean</button>
         <button id="seeAxle" title="Look through the rear opening along the stationary shoulder axle">Axle</button>
         <button id="chestReplay" aria-pressed="false" title="Replay the measured timing of the collar turn or hand lean"><span id="replayIcon"></span><span id="replayLabel">Replay</span></button>
       </div>
@@ -84,7 +90,7 @@
           <option value="neither">Both removed</option>
         </select>
       </label>
-      <div id="headStatus" role="status">Estimated angles · Neck lean was moved by hand.</div>
+      <div id="headStatus" role="status">Estimated angles · Lean servo inside the green tube.</div>
     </div>
     <div class="footer"><button id="zero" title="Reset all drives without moving the camera"><i data-icon="reset"></i>Reset pose</button><button id="info" title="Sources and controls"><i data-icon="info"></i>Guide</button></div>
   </aside>
@@ -174,9 +180,10 @@
  <p class="eyebrow">TSJ &ensp;/&ensp; FIELD NOTES</p>
  <h2>Explore the Professor</h2>
  <p>Drag to orbit, scroll or pinch to zoom, and right-drag to pan. Click a component for its function and source. Left and right follow the robot’s viewpoint.</p>
- <p>Drag a slider to pose the arm. Use the small play buttons to isolate a drive. The shoulder plate carries two independent pinion motors. Equal inputs twist the arm and opposing inputs tilt the yoke.</p>
- <p>Choose <strong>Head</strong> and play a nod. <strong>Open ear</strong> removes a cover. Use <strong>Ear covers</strong> to switch sides. <strong>Neck</strong> looks up from behind. <strong>Linkage</strong> exposes both rods. Use <strong>Drive</strong> or <strong>Axle</strong> and press <strong>Replay</strong> to follow the timing of the collar turn or hand lean. The lean angle is a manual estimate. The axle stays fixed on its own supports. Switch between <strong>Head pose</strong> and <strong>Individual servos</strong> at any time. The two rods stay attached to the shared hub. A and B identify physical positions. Controller channels are unknown.</p>
- <p><strong>Actuators</strong> reveals 19 modeled positions. Pick a motor in the model or list. Gold marks the motor, turquoise marks the drive path, and pale blue marks parts carried along. The four waist routes and the concealed part of the lower neck transmission are inferred.</p>
+ <p><strong>Rotate arm</strong> turns both shoulder pinions the same way. <strong>Raise / lower</strong> turns them in opposite directions. To protect the fork, both move the same amount and stop together. Press either play button for a close-up.</p>
+ <p>Pinion angles are measured from Home, looking at the outside of the shoulder. Positive is clockwise. Arrows show the current direction. A reading can cross zero while both motors keep turning. The separate chest chain swings the whole plate.</p>
+ <p>Choose <strong>Head</strong> and play a nod. <strong>Open ear</strong> removes a cover. Use <strong>Ear covers</strong> to switch sides. <strong>Neck</strong> looks up from behind. <strong>Linkage</strong> exposes both rods. Use <strong>Drive</strong> or <strong>Axle</strong> and press <strong>Replay</strong> to follow the timing of the collar turn or hand lean. Use <strong>Lean</strong> to see the servo inside the green neck tube. <strong>Neck lean</strong> moves the sleeve and head together. The lower servo turns the head separately. Both leave the shoulder axle on its own supports. The hidden lean coupling and the ±8° preview range are estimates. Switch between <strong>Head pose</strong> and <strong>Individual servos</strong> at any time. The two rods stay attached to the shared hub. A and B identify physical positions. Controller channels are unknown.</p>
+ <p><strong>Actuators</strong> reveals 20 modeled positions. Pick a motor in the model or list. Gold marks the motor, turquoise marks the drive path, and pale blue marks parts carried along. The four waist routes and the concealed part of the lower neck transmission are inferred.</p>
  <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist stays fixed. The jaw and eyes move with the head.</p>
  <p>Choose <strong>Photo match</strong> to compare the workshop photos and video frames. The <strong>Chest drive</strong> group includes both sides of the axle and the previous model at the original screenshot angle. Select a photo or video frame under <strong>Head and neck</strong>. Drag the Wipe divider or choose Overlay. The earlier render appears first. You can choose a matching JPEG or PNG in this tab.</p>
  <div class="shortcuts"><kbd>A</kbd> Actuators <kbd>P</kbd> Photo match <kbd>Space</kbd> Pause <kbd>C</kbd> Cutaway <kbd>L</kbd> Lighting <kbd>R</kbd> Home <kbd>H</kbd> Hide controls</div>
@@ -187,14 +194,15 @@
 <script src="assets/professor-head-data.js?v=7.0"></script><script src="assets/professor-head.js?v=6.0"></script>
 <script src="assets/professor-torso.js"></script>
 <script src="assets/professor-cad-data.js"></script><script src="assets/professor-cad.js"></script>
-<script src="assets/professor-rig.js?v=7.0"></script><script src="assets/gesture.js"></script>
-<script src="assets/actuators.js?v=7.0"></script>
+<script src="assets/professor-rig.js?v=8.0"></script><script src="assets/gesture.js?v=8.0"></script>
+<script src="assets/actuators.js?v=8.0"></script>
 <script src="assets/head-motion.js?v=7.0"></script><script src="assets/head-interior.js?v=7.0"></script>
-<script src="assets/exterior.js?v=7.0"></script><script src="assets/garage.js"></script>
+<script src="assets/lean-bearing.js?v=8.0"></script>
+<script src="assets/exterior.js?v=8.0"></script><script src="assets/garage.js"></script>
 <script src="assets/lighting.js?v=6.0"></script>
-<script src="assets/clearance.js?v=7.0"></script><script src="assets/inspect.js?v=6.0"></script>
-<script src="assets/icons.js?v=6.0"></script><script src="assets/director.js?v=7.0"></script>
-<script src="assets/batches.js?v=6.0"></script><script src="assets/movement.js?v=6.0"></script><script src="assets/photo-index.js"></script><script src="assets/service-views.js?v=6.0"></script><script src="assets/chest-views.js?v=7.0"></script><script src="assets/match.js?v=7.0"></script>
-<script src="assets/head-tools.js?v=7.0"></script>
-<script src="assets/workshop.js?v=7.0"></script>
+<script src="assets/clearance.js?v=8.0"></script><script src="assets/inspect.js?v=8.0"></script>
+<script src="assets/icons.js?v=6.0"></script><script src="assets/director.js?v=8.0"></script>
+<script src="assets/batches.js?v=6.0"></script><script src="assets/movement.js?v=8.0"></script><script src="assets/photo-index.js"></script><script src="assets/service-views.js?v=6.0"></script><script src="assets/chest-views.js?v=7.0"></script><script src="assets/match.js?v=8.0"></script>
+<script src="assets/head-tools.js?v=8.0"></script>
+<script src="assets/workshop.js?v=8.0"></script>
 </body></html>

@@ -11,19 +11,19 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
     for(let p=o;p&&p!==robot;p=p.parent)if(test(p))return p;
     return null;
   };
-  // The pinions are B and C in the controls, but A and B in the reference CAD.
+  // B and C identify physical pinions. Both open the two paired controls.
   // Use the labels on the sliders throughout the card to avoid mixing the two.
   const shared='BC', wristNote='Both flanges turn together in the model. The physical coupling and driven side remain unverified.';
   const cadNotes={
     sprocket16:['Drive sprocket','A','The fixed chest servo turns this smaller wheel. The chain carries its motion up to the shoulder.'],
     sprocket24:['Shoulder sprocket','A','This wheel turns the motor plate. For every 90° at the smaller sprocket, the plate turns 60°.'],
-    bevelPinion15:['Input pinion 1','B','The first plate-mounted motor turns the first gear pair at half the pinion speed.'],
-    bevelPinionB15:['Input pinion 2','C','The second plate-mounted motor drives the opposite gear pair independently of pinion 1.'],
+    bevelPinion15:['Input pinion 1','B','Both pinions rotate the arm together, or turn in opposite directions to lift the fork. The first gear pair runs at half the pinion speed.'],
+    bevelPinionB15:['Input pinion 2','C','The second motor turns with pinion 1 for rotation and against it for lift. Both stop together.'],
     bevelSide30:['Outer bevel gear 1','B','Pinion 1 drives this wheel. It turns with the inner wheel on the same sleeve.'],
     bevelSideAInner30:['Inner bevel gear 1','B','This wheel turns with the first outer gear and meshes with the upper arm’s output gear.'],
-    bevelSideBOuter30:['Outer bevel gear 2','C','Pinion 2 drives this wheel. Its sleeve turns independently of the first gear pair.'],
+    bevelSideBOuter30:['Outer bevel gear 2','C','Pinion 2 drives this wheel. Both sleeves receive coordinated motion.'],
     bevelSideBInner30:['Inner bevel gear 2','C','This wheel turns with the second outer gear and meshes with the upper arm’s output gear.'],
-    bevelOutput15:['Output bevel gear',shared,'The inner gears act on this wheel together. Equal pinion inputs twist the upper arm. Opposite inputs tilt the fork.'],
+    bevelOutput15:['Output bevel gear',shared,'The inner gears act on this wheel together. Equal inputs rotate the arm. Opposite inputs raise or lower it.'],
     shoulderCantilever:['Axle bracket',shared,'The bracket holds the transverse axle at the center of the rotating shoulder plate.'],
     shoulderAxle:['Transverse axle',shared],
     pinionBearingA:['Pinion 1 bearing','B','The bearing supports the first pinion where it passes through the moving shoulder assembly.'],
@@ -56,7 +56,7 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
   };
   const areas=new Map([
     [exterior.head,'Head · Moving shell'],[exterior.linkage?.moving,'Head · Linkage'],[exterior.torso,'Chest shell'],[exterior.shelf,'Chest platform'],
-    [exterior.neck,'Neck · Support and drive'],[exterior.waist,'Waist · Fixed'],[exterior.speaker,'Audio'],
+    [exterior.neck,'Neck · Support and drive'],[exterior.leanRotor,'Neck · Lean pivot'],[exterior.saddle,'Neck · Fixed seats'],[exterior.waist,'Waist · Fixed'],[exterior.speaker,'Audio'],
     [exterior.frame,'Stand'],[exterior.maestro,'Servo control'],[exterior.controller,'Control board'],
     [exterior.amplifier,'Audio'],[exterior.battery,'Power'],[exterior.electronics,'Electronics'],
     [exterior.wiring,'Cable routing']
@@ -74,9 +74,9 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
   const driveFor={lift:'A',twist:shared,elbow:'E',forearm:'F',wrist:'W'};
   const actions={
     A:'The chain connects the fixed chest motor to the rotating shoulder plate.',
-    B:'The first motor rides on the shoulder plate and drives pinion 1.',
-    C:'The second motor rides on the shoulder plate and drives pinion 2.',
-    BC:'The two pinions combine to tilt the fork and twist the upper arm.',
+    B:'Pinion 1 always moves with pinion 2. They turn together to rotate the arm or in opposite directions to raise and lower it.',
+    C:'Pinion 2 always moves with pinion 1. They turn together to rotate the arm or in opposite directions to raise and lower it.',
+    BC:'The pinions always move as a pair. Opposite inputs lift the fork. Equal inputs rotate the upper arm.',
     E:'A crank and pushrod swing the rocker around the elbow hinge.',
     F:'A pair of equal spur gears turns the forearm shaft and wrist bracket.',
     W:wristNote
@@ -120,7 +120,7 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
       const name=base+(meta.teeth?' · '+meta.teeth+' teeth':'');
       note={name,keys,detail:detail||info.detail,source:'JesseM reference CAD · Fusion '+meta.id};
     } else note=hardwareNote(o);
-    const drives=Array.from(note.keys);
+    const drives=/[BC]/.test(note.keys)?['R','Y']:Array.from(note.keys);
     const type=title(side)+' · '+(drives.length===2?'Differential':label(drives[0]));
     return {...note,type,side,drives};
   }
@@ -239,6 +239,7 @@ window.createInspector = function createInspector({T,canvas,camera,robot,exterio
   }
   function revealDrive(key,side){
     const input=manager.defs[key].range;
+    if(el('armPane').hidden)el('tabArm').click();
     if(manager.side!==side)manager.setSide(side);
     else manager.stop();
     if(compact.matches)clear();

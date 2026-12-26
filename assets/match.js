@@ -56,7 +56,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
    for(const [o,visible] of staged)o.visible=visible;
    staged.clear();
    if(!bare)return;
-   const live=[exterior.head,exterior.torso,exterior.neck,exterior.linkage.moving,exterior.strap];
+   const live=[exterior.head,exterior.torso,exterior.neck,exterior.saddle,exterior.leanRotor,exterior.linkage.moving,exterior.strap];
    for(const o of exterior.torso.parent.children)if(!live.includes(o)){
      staged.set(o,o.visible);o.visible=false;
    }
@@ -270,7 +270,13 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
    const series=photos[id].drive?chest:photos[id].service?service:archive;
    setView(series[(series.indexOf(id)+dir+series.length)%series.length])
  }
- const chestStart={NeckDrive:'chest-0288',Bracket:'chest-1375',Axle:'chest-1620'};
+ // Entering a reference photo changes two static poses, not servo
+ // commands. Restore a combined pose in paired steps as well.
+ function referenceArm(a,pose){
+   a.q=window.ProfessorRig.nextPair(a.q,pose);applyArm(a);
+   a.q=pose.slice();applyArm(a);
+ }
+ const chestStart={Lean:'5331',NeckDrive:'chest-0288',Bracket:'chest-1375',Axle:'chest-1620'};
  function enter(code=chestStart[view()]?chestStart[view()]:service.length&&['Ear','Neck','Linkage'].includes(view())?(view()==='Neck'?'5316':'5318'):lastPhoto){
     if(active){setView(code);return}
     closeAfter=document.activeElement;
@@ -286,7 +292,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
       exterior.head.position.copy(pos);exterior.head.quaternion.copy(rot);
     }
     studyLight=lightOn();if(studyLight)lighting.setInspection(false);
-    for(const a of Object.values(arms)){a.q=[0,0,0,0,0,0];applyArm(a)}
+    for(const a of Object.values(arms))referenceArm(a,[0,0,0,0,0,0]);
     active=true;box.hidden=false;document.body.classList.add('matching');screen.appendChild(canvas);
     $('stage').inert=true;$('hud').inert=true;
     mode='pair';guide=false;setMode('pair');setView(code);$('pClose').focus({preventScroll:true})
@@ -299,7 +305,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
     active=false;imgRequest++;tips.clear();details(false);box.hidden=true;orbit.enabled=false;
     $('stage').inert=false;$('hud').inert=false;document.body.classList.remove('matching');
     stage.prepend(canvas);source.removeAttribute('src');
-    Object.values(arms).forEach((a,i)=>{a.q=restore.qs[i];applyArm(a)});
+    Object.values(arms).forEach((a,i)=>referenceArm(a,restore.qs[i]));
     cut(restore.cut,view());controls.enabled=restore.enabled;
     lighting.setInspection(studyLight);
     restoreLayout(restore.mobile);shadow();redraw();

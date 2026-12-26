@@ -12,6 +12,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     Linkage:[[.029,1.841,-.143],[0,1.664,.076]],
     Portrait:[[-.342,1.627,1.216],[0,1.533,0]],
     NeckDrive:[[.082,1.416,.265],[0,1.38,.032]],
+    Lean:[[-.143,1.421,-.197],[0,1.448,-.006]],
     Bracket:[[.224,1.418,.131],[0,1.369,.023]],
     Axle:[[-.041,1.36,-.27],[0,1.386,-.005]],
     Chest:[[.08,1.42,.86],[0,1.335,0]],
@@ -26,7 +27,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     Left:[[3.46,1.235,.16],[0,.875,0]],
     Right:[[-3.46,1.235,.16],[0,.875,0]]
   };
-  const primary=['Garage','Front','Rear','Chest'], autoCut=['Linkage','NeckDrive','Bracket','Chest','Motors','Pinions'], mirror=['Shoulders','Motors','Pinions','Elbow','Forearm','Wrist'];
+  const primary=['Garage','Front','Rear','Chest'], autoCut=['Linkage','Lean','NeckDrive','Bracket','Chest','Motors','Pinions'], mirror=['Shoulders','Motors','Pinions','Elbow','Forearm','Wrist'];
   const nav=document.getElementById('viewList'), extra=document.getElementById('extraViews'), more=document.getElementById('more');
   let current='Garage',tween=null,fixed=true,fit=1, lastSize='';
   function menu(on){extra.hidden=!on;more.setAttribute('aria-expanded',String(on));}
@@ -35,7 +36,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     const max=innerWidth<=385?2:innerWidth<=530?3:4;
     for(const name of Object.keys(views)){
       const b=document.createElement('button');
-      b.type='button';b.textContent=({NeckDrive:'Neck drive',Bracket:'Drive side',Axle:'Rear axle'})[name]||name;b.dataset.view=name;
+      b.type='button';b.textContent=({Lean:'Lean servo',NeckDrive:'Neck drive',Bracket:'Drive side',Axle:'Rear axle'})[name]||name;b.dataset.view=name;
       b.onclick=()=>{choose(name);menu(false)};
       (primary.slice(0,max).includes(name)?nav:extra).appendChild(b);
     }
@@ -68,7 +69,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     const tall=['Full','Front','Garage','Left','Right','Rear'].includes(name);
     const ratio=stage.clientWidth/stage.clientHeight;
     const trace=document.body.classList.contains('tracing')&&!document.body.classList.contains('focus');
-    const drawer=(document.body.classList.contains('headControls')||trace)&&!document.body.classList.contains('collapsed')&&!document.body.classList.contains('focus')&&stage.clientWidth<=600&&stage.clientHeight>600;
+    const drawer=(document.body.classList.contains('headControls')||document.body.classList.contains('pairedView')||trace)&&!document.body.classList.contains('collapsed')&&!document.body.classList.contains('focus')&&stage.clientWidth<=600&&stage.clientHeight>600;
     const available=drawer ? stage.clientHeight-document.getElementById('panel').getBoundingClientRect().height-190 : stage.clientHeight;
     let factor=tall ? Math.max(1,.45/Math.max(.2,ratio)) : Math.max(1,(name==='Portrait'?.86:name==='Electronics'?.57:.88)/ratio);
     if(drawer)factor=Math.max(factor,stage.clientHeight/Math.max(205,available)*(name==='Linkage'?.86:.94));
@@ -81,7 +82,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     if(!views[name])name='Garage';
     current=name;fixed=true;
     if(!keepCut){viewChanged?.(name);changeCutaway(autoCut.includes(name),name)}
-    for(const [id,key] of [['seeFace','Face'],['seeEar','Ear'],['seeNeck','Neck'],['seeLinks','Linkage'],['seeDrive','NeckDrive'],['seeSide','Bracket'],['seeAxle','Axle']])
+    for(const [id,key] of [['seeFace','Face'],['seeEar','Ear'],['seeNeck','Neck'],['seeLinks','Linkage'],['seeDrive','NeckDrive'],['seeSide','Bracket'],['seeAxle','Axle'],['seeLean','Lean']])
       document.getElementById(id)?.classList.toggle('now',name===key);
     const {pos,target}=composition(name);
     if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -121,7 +122,7 @@ function createDirector({camera,controls,stage,arms,changeCutaway,redraw,side,vi
     const hud=!document.body.classList.contains('focus');
     const trace=hud&&document.body.classList.contains('tracing');
     const shift=(desk || (w>600&&w>h*.89)) && hud && !document.body.classList.contains('collapsed') ? (document.getElementById('panel').getBoundingClientRect().right+12)/2 : 0;
-    const drawer=hud&&w<=600&&h>600&&(document.body.classList.contains('headControls')||trace)&&!document.body.classList.contains('collapsed');
+    const drawer=hud&&w<=600&&h>600&&(document.body.classList.contains('headControls')||document.body.classList.contains('pairedView')||trace)&&!document.body.classList.contains('collapsed');
     const vertical=drawer?(document.getElementById('panel').getBoundingClientRect().height+70-(document.body.classList.contains('tracing')?115:60))/2:hud&&w<=900&&h>600?(trace&&w<=600?-47:-12):0;
     const size=[w,h,shift,vertical,hud,trace].join('/');
     if(size===lastSize)return;

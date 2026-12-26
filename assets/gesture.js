@@ -16,8 +16,10 @@ const frames=[
  [42,[1,0,8,0,0],[1,0,7,0,0]],
  [44.74,[0,0,7,0,0],[0,0,7,0,0]]
 ];
-function applyGestureFrame(seconds){
+// Return targets only. The same shoulder interlock handles manual and recorded motion.
+function gesturePose(seconds){
   const t=Math.max(0,Math.min(seconds,44.74));let k=0;while(k<frames.length-2&&t>frames[k+1][0])k++;
   const f=frames[k],g=frames[k+1],u=(t-f[0])/(g[0]-f[0]),s=u*u*(3-2*u);
-  ['left','right'].forEach((name,i)=>arms[name].q=[...f[i+1].map((v,j)=>v+(g[i+1][j]-v)*s),0]);
+  const at=i=>[...f[i].map((v,j)=>v+(g[i][j]-v)*s),0];
+  return {left:at(1),right:at(2)};
 }

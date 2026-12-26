@@ -4,6 +4,23 @@
 
 [![The gold and teal Professor robot beside the workshop bench, rendered in 3D](previews/Workshop.jpg)](https://qichenwang06.github.io/professor-garage/)
 
+## Move the shoulders and neck
+
+[Rotate the arm](https://qichenwang06.github.io/professor-garage/#Pinions&drives&inspection&rotate) · [Raise and lower it](https://qichenwang06.github.io/professor-garage/#Pinions&drives&inspection&raise) · [See the neck lean servo](https://qichenwang06.github.io/professor-garage/#Lean&neck-lean&drives&inspection) · [Replay the lean](https://qichenwang06.github.io/professor-garage/#Lean&drives&servos&inspection&replay)
+
+**Arms** has two controls for each shoulder pair. **Rotate arm** turns the pinions together. **Raise / lower** turns them in opposite directions. Watch the two gold markers on the actual input gears. The numbers measure position from Home, with clockwise positive when looking into the shoulder from outside.
+
+| From Home | Pinion 1 | Pinion 2 | Result |
+| --- | ---: | ---: | --- |
+| Rotate arm +24° | +24° | +24° | The upper arm rotates 24°. |
+| Raise / lower +12° | +24° | −24° | The upper arm rises outward 12°. |
+
+Both pinions always travel equal amounts in a step. If either reaches its limit, both stop. A change that needs both rotation and lift runs in two paired steps. You can inspect either pinion separately. Each one opens the same paired controls.
+
+**Head → Lean** opens the green tube. Try **Individual servos → Neck lean**, then change **Neck turn**. The lower motor turns the head and rides with the tube as it leans. The shoulder axle stays on the white posts behind the bracket. The internal mount, shaft connection and ±8° range are estimates. The animation runs entirely in the browser and sends no commands to the robot.
+
+[![The two pinions at +24° and −24°](previews/PairedShoulder.jpg)](https://qichenwang06.github.io/professor-garage/#Pinions&drives&inspection&raise)
+
 ## Follow the neck drive
 
 [**Look along the axle**](https://qichenwang06.github.io/professor-garage/docs/chest-review.html#section) · [**Compare 16 fitted views**](https://qichenwang06.github.io/professor-garage/docs/chest-review.html) · [**Orbit the side plate**](https://qichenwang06.github.io/professor-garage/#Bracket&drives&inspection&replay)
@@ -18,20 +35,20 @@ The two replays follow the timing of 260 frames of workshop footage. A hand move
 
 Try [the rear shell](https://qichenwang06.github.io/professor-garage/#match/5316), [the exposed pivot](https://qichenwang06.github.io/professor-garage/#match/5318) and [the green neck sleeve](https://qichenwang06.github.io/professor-garage/#match/5330). Drag the **Wipe** divider to see how the geometry changed. Both models use the same fitted view, including camera roll and cover selection. In the main scene, **Ear covers** removes either housing or both.
 
-[**Open the moving head**](https://qichenwang06.github.io/professor-garage/#Linkage&head-a&drives) · [**Reveal all 19 actuators**](https://qichenwang06.github.io/professor-garage/#Front&actuators)
+[**Open the moving head**](https://qichenwang06.github.io/professor-garage/#Linkage&head-a&drives) · [**Reveal all 20 actuators**](https://qichenwang06.github.io/professor-garage/#Front&actuators)
 
 Play **Nod** under **Head pose**. Switch to **Individual servos** to hold the angle, then move **Head A**. Its disc turns while B holds. The two silver rods keep the same length as the deck tips. On a phone, tap **Drives** to open the controls.
 
 [![A gold servo and a teal disc, link and central pivot shown through the cutaway head](previews/HeadLinkage.jpg)](https://qichenwang06.github.io/professor-garage/#Linkage&head-a&servos&drives)
 
-Toggle **Actuators**, then pick a motor through the covers or from the list. Gold identifies the motor, teal follows the drive and pale blue shows parts it carries. The 19 positions include six per arm, two in the head, one at the neck and four at the waist. The waist traces are provisional and stay still. The model moves independently of the physical robot.
+Toggle **Actuators**, then pick a motor through the covers or from the list. Gold identifies the motor, teal follows the drive and pale blue shows parts it carries. The 20 modeled positions include six per arm, two in the head, two in the neck and four at the waist. The waist traces are provisional and stay still. The model moves independently of the physical robot.
 
 Select **Arm tour** to inspect both arms. Pause, drag to orbit and pinch to zoom.
 
 | Explore | What to try |
 | --- | --- |
 | [Chest](https://qichenwang06.github.io/professor-garage/#Chest) | Follow a chain from the shelf motor up to a moving shoulder plate. |
-| [Pinions](https://qichenwang06.github.io/professor-garage/#Pinions) | Turn both inputs equally for roll, or in opposite directions for tilt. |
+| [Pinions](https://qichenwang06.github.io/professor-garage/#Pinions) | Try **Rotate arm** or **Raise / lower** and follow the two gear markers. |
 | [Electronics](https://qichenwang06.github.io/professor-garage/#Electronics) | Look behind the stand and select a board to inspect it. |
 | [Photo match](https://qichenwang06.github.io/professor-garage/#match/A032) | Choose **Head** and drag the **Wipe** divider across the jaw to compare the two models. |
 

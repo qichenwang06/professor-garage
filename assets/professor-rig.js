@@ -268,7 +268,7 @@ const ProfessorRig = (() => {
     }
     const plate=plateX('Outer shoulder plate',face,4,0,.14);
     const backplate=plateX('Common inboard motor plate',back,3,backX-stageX,.12);
-    named(plate,plate.name,'The notched plate carries two independent bevel inputs, the axle bracket and the outer bearing seats.','P10-A025 · P10-A031');
+    named(plate,plate.name,'The notched plate carries two paired bevel inputs, the axle bracket and the outer bearing seats.','P10-A025 · P10-A031');
     named(backplate,backplate.name,'Six screws pass through the 24-tooth sprocket and fitted spacers to the motor plate. Both cases rotate with the plate.','P10-A027 · P10-A028 · inferred spacer lengths');
     const connectors=at(parent,'Plate fasteners');
     for(const s of sides){
@@ -617,6 +617,9 @@ const ProfessorRig = (() => {
     joint.add(datum);
     return datum;
   }
+  // Keep the two raw mesh setters private to this assembly. Nothing in
+  // the viewer can jog a pinion by addressing its differential directly.
+  const bevelDrive=new WeakMap();
   function armBuild(name,sign) {
     const tag=(obj,key,drive)=>tagged(obj,name,key,drive);
     const shoulder=at(robot,name+' chain-driven shoulder carrier',[stageX*sign,1380,0]);
@@ -627,6 +630,8 @@ const ProfessorRig = (() => {
     tag(shoulder,'lift','A');
     const d=CAD.differential(shoulder,key=>key.startsWith('bevelPinion')?mats.gear:grayGear,{
       position:[sign*(axleX-stageX)*.001,0,0],axis:[0,0,-sign],radial:[-sign,0,0]});
+    bevelDrive.set(d,d.drive);
+    delete d.drive;delete d.setAngles;
     named(d.group,name+' shoulder differential','The plate carries the twin inputs. Two opposed 30-tooth gear pairs combine their motions into yoke tilt and shaft roll.','Fusion 0.1, 0.3, 0.7, 0.8, 0.125–127');
     const {axle,support}=attachAxle(d);
     const b=mountPinion(shoulder,d,d.gearA,sign,'B','Pinion 1',name,tag);
@@ -641,24 +646,50 @@ const ProfessorRig = (() => {
     arms[name]=arm;
     return arm;
   }
-  // Existing five-angle gestures use zero differential tilt. Independent shaft commands
-  // have a sixth coordinate so setting either input preserves the other input.
+  // The two physical inputs are readouts. Positive rotation is clockwise
+  // when looking at either shoulder from the outside. In the CAD frame a
+  // negative fork angle raises the arm outwards on both sides.
+  const pairBounds=Object.freeze({roll:60,up:18,down:4,ratio:2});
+  const validPose=q=>Array.isArray(q)&&q.length===6&&[0,1,2,3,4,5].every(i=>Number.isFinite(q[i]));
+  function withinPair(q){
+    return validPose(q)&&q[5]>=-pairBounds.up-1e-8&&q[5]<=pairBounds.down+1e-8&&
+      Math.abs(q[1])+pairBounds.ratio*Math.abs(q[5])<=pairBounds.roll+1e-8;
+  }
+  // Enforce increments, not absolute shaft positions. Reversing a pair
+  // may take one shaft through zero without stopping it. A nonzero step
+  // must change just roll (equal) or just fork (opposite), never both.
+  function pairedStep(from,to){
+    return validPose(from)&&validPose(to)&&(from[1]===to[1]||from[5]===to[5]);
+  }
+  // For a transition between saved poses, unload the more constrained
+  // axis first. Each leg is issued as its own synchronized pair command.
+  function nextPair(from,to){
+    if(!withinPair(to))return from.slice();
+    if(pairedStep(from,to))return to.slice();
+    const result=to.slice();
+    const rollFirst=Math.abs(to[1])-Math.abs(from[1])<=pairBounds.ratio*(Math.abs(to[5])-Math.abs(from[5]));
+    const hold=rollFirst?5:1;
+    result[hold]=from[hold];
+    return result;
+  }
   function shaftAngle(arm,drive){
     const [lift,roll]=arm.q,tilt=arm.q[5]||0;
     if(drive==='A')return 1.5*lift;
-    if(drive==='B')return roll-2*tilt;
-    if(drive==='C')return roll+2*tilt;
+    if(drive==='B')return roll-pairBounds.ratio*tilt;
+    if(drive==='C')return roll+pairBounds.ratio*tilt;
     throw new Error('Unknown shoulder drive '+drive);
   }
   function setShaft(arm,drive,degrees){
-    if(drive==='A'){arm.q[0]=degrees/1.5;return;}
-    if(drive!=='B' && drive!=='C')throw new Error('Unknown shoulder drive '+drive);
-    const p1=drive==='B'?degrees:shaftAngle(arm,'B');
-    const p2=drive==='C'?degrees:shaftAngle(arm,'C');
-    arm.q[1]=(p1+p2)/2;arm.q[5]=(p2-p1)/4;
+    if(drive!=='A'||!Number.isFinite(degrees))return false;
+    arm.q[0]=degrees/1.5;
+    return true;
   }
   function apply(arm) {
-    if(arm.last&&arm.last.length===arm.q.length&&arm.q.every((value,i)=>arm.last[i]===value))return;
+    if(!withinPair(arm.q)||(arm.last&&!pairedStep(arm.last,arm.q))){
+      arm.q=(arm.last||[0,0,0,0,0,0]).slice();
+      return false;
+    }
+    if(arm.last&&arm.q.every((value,i)=>arm.last[i]===value))return true;
     arm.last=arm.q.slice();
     const [lift,twist,bend,fore,wrist]=arm.q.map(x=>x*rad),sign=arm.sign;
     const platform=1.5*lift,topAngle=-lift,lowAngle=-platform;
@@ -669,10 +700,10 @@ const ProfessorRig = (() => {
     arm.lowWheel.spin(lowAngle);
     arm.chain.set(platform*r[0]);arm.harness(topAngle);
     // Four mesh equations establish a downward arm datum while preserving tooth phase.
-    // Each shaft independently drives one side bank in the reference differential.
+    // Each shaft turns a bank. The two banks always receive the same step magnitude.
     const cradleHome=Math.PI/2,rollHome=-sign*Math.PI/2;
     const pinA=rollHome-2*cradleHome+input1,pinB=rollHome+2*cradleHome+input2;
-    arm.d.drive(pinA,pinB);
+    bevelDrive.get(arm.d)(pinA,pinB);
     const e=solveElbow(bend/rad);
     arm.horn.quaternion.setFromAxisAngle(axH,e.hornAngle);
     arm.elbowServo.shaft.rotation.z=-e.hornAngle;
@@ -684,6 +715,7 @@ const ProfessorRig = (() => {
     arm.foreServo.shaft.rotation.z=fore;
     arm.wrist.rotation.z=wrist;arm.wristServo.shaft.rotation.z=wrist;
     arm.state={platform,twist,input1,input2,topAngle,lowAngle,cradleHome,rollHome,pinA,pinB,e};
+    return true;
   }
   function diagnostics(name){
     const arm=arms[name];apply(arm);scene.updateMatrixWorld(true);
@@ -707,8 +739,8 @@ const ProfessorRig = (() => {
       pushrodJointErrorM:Math.max(from.distanceTo(crankTip),to.distanceTo(rockerTip)),forearmGearResidual:Math.abs(arm.forearm.rotation.x+arm.inputGear.rotation.x)
     };
   }
-  return {armBuild,apply,diagnostics,shaftAngle,setShaft,solveElbow,dimensions:Object.freeze({axleX,stageX,chainX,offset,topY,lowY,lowZ,pitch,count,distance,lean,phaseTop,phaseLow})};
+  return {armBuild,apply,diagnostics,shaftAngle,setShaft,pairBounds,withinPair,pairedStep,nextPair,solveElbow,dimensions:Object.freeze({axleX,stageX,chainX,offset,topY,lowY,lowZ,pitch,count,distance,lean,phaseTop,phaseLow})};
 })();
 window.ProfessorRig=ProfessorRig;
 function makeArm(name,sign){ProfessorRig.armBuild(name,sign);}
-function applyArm(arm){ProfessorRig.apply(arm);}
+function applyArm(arm){return ProfessorRig.apply(arm);}

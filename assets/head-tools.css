@@ -8,12 +8,14 @@
 #headModes button{flex:auto;padding:9px 5px;color:#cbd8d6;font-size:12px}
 #headModes [aria-pressed=true]{background:var(--gold);color:#1b2a27;font-weight:650}
 #headRanges label{cursor:pointer}
-#headValues{display:grid;grid-template-columns:repeat(3,1fr);margin:7px 0 15px;padding:12px 0;background:#0d171755;border:1px solid #cadbd316;border-radius:10px}
+#headValues{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:7px 0 15px;padding:12px 0;background:#0d171755;border:1px solid #cadbd316;border-radius:10px}
 #headValues div{display:grid;gap:5px;place-items:center;color:#b8cdca;font-size:11px}
 #headValues div+div{border-left:1px solid var(--line)}
 #headValues output{color:var(--aqua);font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .headViews{display:flex;gap:4px}
-.chestTools{margin-top:5px}
+.chestTools{display:grid;grid-template-columns:1fr .86fr .96fr .86fr 1.3fr;margin-top:5px}
+#headPane .chestTools button{padding-inline:0;min-width:0}
+#headPane .chestTools #replayIcon{display:none}
 #chestReplay{display:flex;align-items:center;justify-content:center;gap:5px;color:var(--aqua);border-color:#72ceb945}
 #chestReplay[aria-pressed=true]{background:#83ebcd22;border-color:#72ceb989}
 #replayIcon{line-height:0}
@@ -72,7 +74,7 @@
  #headStatus{font-size:11px}
 }
 @media(max-width:600px) and (min-height:601px){
- body.headControls #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(47dvh,360px)}
+ body.headControls #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(49dvh,416px)}
  body.headControls .panelHeading{padding-right:0}
  body.headControls:not(.collapsed) #tracePanel{top:61px}
  #headModes{position:absolute;top:9px;left:126px;right:47px;margin:0}
@@ -80,16 +82,16 @@
  body.headControls .driveTabs{gap:13px}
  body.headControls .driveTabs button{font-size:15px}
  #headRanges{display:grid;gap:2px;margin-top:9px}
- #headRanges .drive{display:flex;align-items:center;padding:0;margin:0;height:38px}
+ #headRanges .drive{display:flex;align-items:center;padding:0;margin:0;height:34px}
  #headRanges .driveRow{display:contents}
  #headRanges .driveName{width:74px;font-size:13px}
  #headRanges input{order:2;width:0;flex:1;height:30px}
  #headRanges output{order:3;width:65px;text-align:right;margin-right:6px}
  #headRanges .jog{order:4;width:30px;height:30px}
  #headValues{margin:4px 0 7px;padding:7px 0}
- #headValues div{display:flex;gap:5px;justify-content:center}
+ #headValues div{display:grid;gap:3px;justify-content:center}
  #headValues output{font-size:11px}
- #headStatus{margin:7px 0 6px}
+ #headStatus{font-size:11px;margin:5px 0 4px}
  body.headControls .footer{padding-top:2px}
  .headViews button{padding:7px 0}
  body.headControls #hint{bottom:auto;top:98px}
@@ -121,20 +123,20 @@
  .traceLegend{gap:7px}
 }
 @media(max-width:600px) and (min-height:601px){
- body.tracing:not(.headControls) #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(47dvh,360px)}
+ body:is(.tracing,.pairedView):not(.headControls) #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(47dvh,382px)}
  body.tracing:not(.collapsed) #tracePanel{top:61px}
- body.tracing .driveTabs{gap:13px}
- body.tracing .driveTabs button{font-size:15px}
- body.tracing #sides{position:absolute;top:9px;left:126px;right:47px;margin:0}
- body.tracing #sides button{font-size:11px;padding:7px 0;min-width:0;flex:1}
- body.tracing #drives{display:grid;gap:2px;margin-top:9px}
- body.tracing #drives .drive{display:flex;align-items:center;height:35px;margin:0;padding:0}
- body.tracing #drives .driveRow{display:contents}
- body.tracing #drives .driveName{width:85px;justify-content:flex-start;font-size:12px}
- body.tracing #drives input{order:2;width:0;flex:1;height:30px}
- body.tracing #drives output{order:3;min-width:50px;text-align:right;margin-right:5px}
- body.tracing #drives .jog{order:4}
- body.tracing .footer{padding-top:2px}
+ body:is(.tracing,.pairedView) .driveTabs{gap:13px}
+ body:is(.tracing,.pairedView) .driveTabs button{font-size:15px}
+ body:is(.tracing,.pairedView) #sides{position:absolute;top:9px;left:126px;right:47px;margin:0}
+ body:is(.tracing,.pairedView) #sides button{font-size:11px;padding:7px 0;min-width:0;flex:1}
+ body:is(.tracing,.pairedView) #drives{display:grid;gap:2px;margin-top:9px}
+ body:is(.tracing,.pairedView) #drives .drive{display:flex;align-items:center;height:35px;margin:0;padding:0}
+ body:is(.tracing,.pairedView) #drives .driveRow{display:contents}
+ body:is(.tracing,.pairedView) #drives .driveName{width:85px;justify-content:flex-start;font-size:12px}
+ body:is(.tracing,.pairedView) #drives input{order:2;width:0;flex:1;height:30px}
+ body:is(.tracing,.pairedView) #drives output{order:3;min-width:50px;text-align:right;margin-right:5px}
+ body:is(.tracing,.pairedView) #drives .jog{order:4}
+ body:is(.tracing,.pairedView) .footer{padding-top:2px}
 }
 @media(min-width:601px) and (max-height:600px){
  body.tracing:not(.collapsed) #tracePanel{top:64px}
@@ -151,4 +153,46 @@ body.focus #tracePanel,body.matching #tracePanel{display:none}
 @media(max-height:430px) and (max-width:409px){
  #extraViews{grid-template-columns:repeat(3,1fr)}
  #extraViews button{height:27px}
+}
+
+/* Paired shoulder readouts use the same reference as the head meters. */
+#pinionPair{margin:0 0 5px;padding:7px 9px;background:#0711105e;border:1px solid #90d4c328;border-radius:9px;color:#b4c7c3;font-size:11px;font-variant-numeric:tabular-nums}
+#pinionPair .pairRow{display:grid;grid-template-columns:minmax(55px,1fr) repeat(2,minmax(59px,1fr));align-items:center;line-height:1.45}
+#pinionPair .pairRow[hidden]{display:none}
+#pinionPair .pairRow>:not(:first-child){text-align:right}
+#pinionPair #pairState{font-weight:600;color:var(--aqua)}
+#pinionPair.limited #pairState{color:var(--gold)}
+#pinionPair output{color:#effbf9;font:500 12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.025em;white-space:nowrap}
+#pinionPair output::before{content:attr(data-spin);color:var(--gold);font:600 14px/1 system-ui;margin-right:3px}
+#drives .drive[data-drive=E]{border-top:1px solid var(--line);margin-top:9px;padding-top:10px}
+@media(max-height:820px){
+ #drives .drive{padding:4px 0}
+ #drives .drive[data-drive=E]{margin-top:6px;padding-top:6px}
+ #pinionPair{padding:5px 8px}
+}
+@media(max-width:1060px){
+ #drives .driveName{font-size:13px}
+ #drives .driveRow{gap:4px}
+ #drives .drive output{font-size:11px}
+ #pinionPair .pairRow{grid-template-columns:56px 1fr 1fr}
+ #pinionPair output{font-size:11px}
+}
+@media(max-width:600px) and (min-height:601px){
+ body:is(.tracing,.pairedView) #pinionPair{padding:3px 8px;margin:0}
+ body:is(.tracing,.pairedView) #drives .drive[data-drive=E]{margin:0;padding:0;border:0}
+ body:is(.tracing,.pairedView) #pinionPair output{margin:0}
+}
+
+#gearReadings{position:absolute;inset:0;display:none;width:100%;height:100%;pointer-events:none;stroke:none}
+body.focus #gearReadings,body.matching #gearReadings{display:none!important}
+.dialArc{stroke:#0e272baf;stroke-width:5}
+.dialFill{stroke:var(--gold);stroke-width:3}
+.dialMark{fill:var(--gold);stroke:#182b2a;stroke-width:2}
+.dialTag rect{fill:#122222f5;stroke:#e0fff947;stroke-width:1}
+.dialTag text{text-anchor:middle;fill:var(--gold);font:700 12px system-ui,sans-serif}
+.dialTag text+text{fill:#f4f8f3;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(max-width:365px){
+ body:is(.tracing,.pairedView) #sides{left:105px;right:38px}
+ body:is(.tracing,.pairedView,.headControls) .driveTabs{gap:8px}
+ #headModes button{line-height:1.05;padding-inline:2px}
 }

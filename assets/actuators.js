@@ -1,4 +1,4 @@
-/* One registry shared by the Garage, the occurrence exporter and CAD views.
+/* Actuator registry for the Garage simulation.
    A "carried" part changes frame with an upstream joint. Its own shaft
    need not rotate relative to its case. Keep it out of the torque path. */
 (function(host){
@@ -40,6 +40,11 @@ host.mapProfessorDrives=function(exterior){
    add('neck','Neck turn','Head & neck',
      'The REEFS 1100 SMART turns the lower hub, shaft and collar. The case leans with the drum. Transfer to the upper spindle is estimated at 1:1. The shoulder axle stays separate.',
      [h.lowerDrive],collect([h.shaft,h.yaw],[h.cross]),[h.cross,exterior.head],'NeckDrive','Inferred');
+   add('neck-lean','Neck lean','Head & neck',
+     'The servo inside the green tube leans the neck and carries the turn drive. The pivot connection and angles are estimates. The shoulder axle stays still.',
+     [exterior.leanDrive],[exterior.leanRotor,exterior.leanMount,
+       ...exterior.sleeve.children.filter(o=>/drum ear|neck journal|Drum shoulder/.test(o.name))],
+     [exterior.neck,h.moving,exterior.head],'Lean','Estimated');
  }
  for(const [name,a] of Object.entries(arms)){
    const prefix=name+'-',area=name==='left'?'Left arm':'Right arm';
@@ -49,9 +54,9 @@ host.mapProfessorDrives=function(exterior){
    motor('A','Chain lift','The shelf sprocket drives the chain, upper wheel and shoulder plate. The plate carries both pinion servos.',a.a,
      collect([a.a.shaft,a.lowWheel.group,a.chain.mount,a.shoulder],[a.b.body,a.c.body,a.d.group]),
      [a.d.group,a.b.body,a.c.body],'Chest');
-   for(const [code,i,m,gear,bank] of [['B',1,a.b,a.d.gearA,a.d.bankA],['C',2,a.c,a.d.gearB,a.d.bankB]]){
-     motor(code,'Pinion '+i,'This input turns gear pair '+i+'. Both pairs act on the same output and fork. The opposite gear pair is independent.',m,
-       collect([m.shaft,gear,bank,a.carrier,a.output],[a.elbowServo.body,a.horn,a.pushrod,a.elbow]),[a.elbowServo.body,a.horn,a.pushrod,a.elbow],'Pinions');
+   for(const [code,i,m] of [['B',1,a.b],['C',2,a.c]]){
+     motor(code,'Pinion '+i,'Always paired with pinion '+(3-i)+'. Both turn together to rotate the arm or in opposite directions to raise and lower it. Both stop together.',m,
+       collect([a.b.shaft,a.c.shaft,a.d.gearA,a.d.gearB,a.d.bankA,a.d.bankB,a.carrier,a.output],[a.elbowServo.body,a.horn,a.pushrod,a.elbow]),[a.elbowServo.body,a.horn,a.pushrod,a.elbow],'Pinions');
    }
    motor('E','Elbow','The crank pushes the fixed-length rod. The rocker swings the forearm around the elbow pin.',a.elbowServo,
       collect([a.elbowServo.shaft,a.horn,a.pushrod,a.elbow],[a.foreServo.body,a.inputGear,a.forearm]),[a.foreServo.body,a.inputGear,a.forearm],'Elbow');

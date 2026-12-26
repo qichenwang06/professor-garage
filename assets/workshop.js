@@ -31,6 +31,18 @@
      o.material=ghost;o.castShadow=false;
    });
  }
+ // Open the rear wall in the lean detail. The far green wall and both
+ // fixed seats remain visible, so the in-tube location is clear.
+ const plane=new T.Plane(new T.Vector3(0,0,1),.002);
+ function section(group){
+   group.traverse(o=>{
+     if(!o.isMesh||Array.isArray(o.material))return;
+     const mat=o.material.clone();
+     mat.clippingPlanes=[plane];mat.clipShadows=true;mat.side=T.DoubleSide;
+     ghosted.set(o,[o.material,o.castShadow]);o.userData.tourGhost=true;
+     o.material=mat;
+   });
+ }
  function cut(yes,view){
    inspection?.clear();
    currentCut=yes;
@@ -38,12 +50,15 @@
    ghosted.clear();
    el('cut').setAttribute('aria-pressed',String(yes));
    if(exterior.torso)exterior.torso.visible=!yes;
+   exterior.saddle.visible=!yes||view==='Lean';
+   renderer.localClippingEnabled=yes&&view==='Lean';
    // The lanyard hangs from that shell and would cover the chain from behind.
    if(exterior.strap)exterior.strap.visible=!yes;
    if(yes){
      if(view==='Linkage'||view==='Face'||document.body.classList.contains('headControls'))fade(exterior.head,.036);
      const a=arms[manager?.side==='right'?'right':'left'];
      if(view==='Motors')fade(a.backplate,.16);
+     if(view==='Lean')section(exterior.sleeve);
      if(view==='Pinions'){
        for(const p of [a.d.bankA,a.d.bankB,a.carrier.getObjectByName('shoulderYoke'),a.axle||a.d.group.getObjectByName('shoulderAxle')])fade(p,.135);
      }
@@ -53,13 +68,18 @@
  const director=createDirector({camera,controls,stage,arms,changeCutaway:cut,redraw,side:()=>manager?.side||'left',
    earSide:()=>headTools?.fitted==='Left'?'right':'left',
    viewChanged:name=>{
+     const pairChanged=document.body.classList.contains('pairedView')!==(name==='Pinions');
+     document.body.classList.toggle('pairedView',name==='Pinions');
+     if(name==='Pinions'&&headTools?.state.page==='head')headTools.show('arm',false);
+     if(pairChanged&&stage.clientWidth<=600)director.resize();
      exterior.matchPose?.(null,name);
      headTools?.viewChanged(name);
      if(name==='Ear'&&headTools?.fitted==='both')headTools.covers('Right');
-     if(['Ear','Neck','NeckDrive','Bracket','Axle'].includes(name)&&headTools?.state.page==='arm')headTools.show('head',false);
+     if(['Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(name)&&headTools?.state.page==='arm')headTools.show('head',false);
    }});
  manager=createMovement({arms,redraw,choose:director.choose,sideChanged:director.sideChange,notify,clearance});
  inspection=window.createInspector({T,canvas,camera,robot,arms,exterior,manager,redraw,notify,controls});
+ const gauges=createPairGauges({stage,arms,camera,manager,director});
  const mobile=matchMedia('(max-width:900px),(max-height:600px)');
  function panel(visible){
    document.body.classList.toggle('collapsed',!visible);
@@ -120,7 +140,7 @@
      renderer.shadowMap.needsUpdate=dirtyShadow;
      if(!match?.active)inspection?.update?.();
      renderer.render(scene,lens);
-     if(!match?.active)headTools.paint();
+     if(!match?.active){headTools.paint();gauges(currentCut);manager.presented()}
      dirtyShadow=false;needsPaint=false;tick++;
    }finally{painting=false}
  }
@@ -163,21 +183,26 @@
      director.choose(Object.hasOwn(director.views,name)?name:'Garage',true);
      if(lightState!==fields.includes('inspection'))el('lighting').click();
    }
-   if(['Face','Linkage','Ear','Neck','NeckDrive','Bracket','Axle'].includes(name))headTools.show('head',false);
+   if(['Face','Linkage','Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(name))headTools.show('head',false);
    const covers={leftOff:'Right',rightOff:'Left',open:'neither',fitted:'both'};
    const selection=fields.find(k=>Object.hasOwn(covers,k));
    if(selection){
      headTools.covers(covers[selection]);
      if(name==='Ear')director.choose('Ear',true,true);
    }
+   if(name==='Pinions'&&!requested)manager.setSide(fields.includes('right')?'right':fields.includes('both')?'both':'left');
    if(fields.includes('actuators'))headTools.trace(true);
    if(requested){
      headTools.trace(true,requested);
-     if(!['Ear','Neck','NeckDrive','Bracket','Axle'].includes(name)&&(exterior.actuators.byId.get(requested).view!==name||!['Face','Linkage'].includes(name)))headTools.frame();
+     if(!['Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(name)&&(exterior.actuators.byId.get(requested).view!==name||!['Face','Linkage'].includes(name)))headTools.frame();
    }
-   if(fields.includes('servos'))headTools.mode('drives');
+   if(fields.includes('servos')||requested==='neck-lean')headTools.mode('drives');
    if(fields.includes('drives'))panel(true);
-   if(fields.includes('replay')&&['Axle','Bracket','NeckDrive'].includes(name))headTools.replay();
+   if(name==='Pinions'){
+     if(fields.includes('rotate'))manager.start('solo','R');
+     else if(fields.includes('raise'))manager.start('solo','Y');
+   }
+   if(fields.includes('replay')&&['Axle','Bracket','NeckDrive','Lean'].includes(name))headTools.replay();
  }
  openPreset(query,true);
  window.addEventListener('hashchange',e=>openPreset(new URL(e.newURL).hash.slice(1).split('&')));

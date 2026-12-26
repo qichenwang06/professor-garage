@@ -497,9 +497,17 @@ host.buildExterior = function buildExterior() {
   // the plain cheeks below them, and the axle on its own two white posts.
   const neckRef='P10-A020, A021, A027, A028 · View 5320 at 9, 45 and 54–59 s';
   const {cradle:axis,lower,rake}=host.ProfessorMotion.dims;
-  const saddle=part(torso,'Upper neck seats','The dark seats sit under the shoulder shell. Their hidden mounting faces and the lean axis are estimated. The lower shoulder arbor does not support this assembly.',neckRef);
+  const saddle=part(robot,'Upper neck seats','The dark seats sit under the shoulder shell. Their hidden mounting faces and the lean axis are estimated. The lower shoulder arbor does not support this assembly.',neckRef);
   const neck=part(robot,'Neck support','The sleeve, green drum and black servo bracket lean as a unit. The hand movement in the rear view is reproduced about an estimated axis under the collar.',neckRef);
   const sleeve=part(neck,'Green neck sleeve','The polished shaft rises past the green drum through the front window. The back opens around the cable pair. Hidden bearing geometry is estimated.','View 5329–5331, View 5321 at 54 s, P10-A020, A027');
+  // The owner identifies the case inside the green tube as the lean
+  // servo. Its output, dimensions and fasteners are not surveyed. Use
+  // a single coaxial reaction on the existing upper pivot. The moving
+  // case, upper guide and lower turn drive all ride the same cradle.
+  const leanRef='View 5331 · neck lean · estimated mounting and output';
+  const leanDrive=part(neck,'Neck lean servo','Inside the green tube. This case leans with the neck around the upper side pivots. The housing dimensions and concealed output are estimates.',leanRef);
+  const leanMount=part(neck,'Lean servo mount','The inner seat and the green tube move together. The rear opening and cable entry are visible from below.',leanRef);
+  const leanRotor=part(robot,'Lean servo output','A fixed reaction shaft models the hidden connection to one upper seat. The case turns relative to this shaft. No connection to the shoulder axle is assumed.',leanRef);
   const pitch=Math.atan2(45,100);
   const hubPt=[0,1564+11*Math.cos(pitch),33+11*Math.sin(pitch)];
   const post=at(sleeve,'Inclined guide',hubPt);
@@ -559,7 +567,7 @@ host.buildExterior = function buildExterior() {
     const wing=outline([[-16,1453],[4,1453],[4,1478],[0,1483],[-12,1483],[-16,1478]]);
     hole(wing,axis[2],axis[1],4.14);
     plate(sleeve,side+' drum ear',wing,9,iron,[51.5*s+4.5,0,0],'x',0,20);
-    disk(sleeve,side+' neck journal',4,24.56,nickel,[59.28*s,axis[1],axis[2]],'x',32);
+    disk(s<0?leanRotor:sleeve,side+' neck journal',4,24.56,nickel,[59.28*s,axis[1],axis[2]],'x',32);
     const race=ann(saddle,side+' neck seat',4.09,10.4,0,7.6,nut,[s*(Math.abs(x)-4),axis[1],axis[2]],.38);
     race.rotation.z=s*pi/2;
     const bush=ann(saddle,side+' neck bush',4.09,5.12,0,8,brushed,[s*(Math.abs(x)-4),axis[1],axis[2]]);
@@ -616,9 +624,8 @@ host.buildExterior = function buildExterior() {
   hole(ret,21.6,-34.8,2.55);hole(ret,-23,-33.6,2.55);
   const back=plate(sleeve,'Socket return',ret,1.8,iron,low,'y',0,40);
   back.rotation.x+=tilt;
-  // Visible inside the recess at 00:52 and 00:56. Only the exposed
-  // bridge and cable mouth are represented. Its function is unknown.
-  const recess=at(sleeve,'Rear drum recess',low);
+  // Visible inside the recess at 00:52 and 00:56 and from below.
+  const recess=at(leanMount,'Rear drum recess',low);
   recess.rotation.x=tilt;
   const seat=roundRect(-2,-28,33,20,1.1);
   hole(seat,-14,-29,2.75);
@@ -644,6 +651,56 @@ host.buildExterior = function buildExterior() {
   const alloy=finish('Deep green window frame',0x57ab8c,.82,.16);
   shape(post,'Windowed neck sleeve',shell,alloy);
   ann(post,'Core foot',23.5,29.9,-113,-109.5,nut);
+  // Keep the fitted surfaces and their split shading normals. Replace
+  // just the triangles that intersect the 8.76 mm pivot clearance.
+  for(const [name,[nv,nf,discard,insert,faces]] of Object.entries(host.ProfessorLeanBearing||{})){
+    const piece=sleeve.getObjectByName(name),old=piece.geometry;
+    const {position,normal}=old.attributes,tri=old.getIndex().array;
+    if(position.count!==nv||tri.length!==3*nf)throw Error('Rebuild the pivot passage in '+name);
+    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+    const cut=new Set(new Uint16Array(bytes(discard))),extra=new Float32Array(bytes(insert));
+    const idx=[],g=new T.BufferGeometry();
+    for(let i=0;i<nf;i++)if(!cut.has(i))idx.push(tri[3*i],tri[3*i+1],tri[3*i+2]);
+    idx.push(...new Uint16Array(bytes(faces)));
+    const pos=new Float32Array(nv*3+extra.length/2),norm=new Float32Array(pos.length);
+    pos.set(position.array);norm.set(normal.array);
+    for(let j=0;j<extra.length;j+=6){
+      pos.set(extra.subarray(j,j+3),nv*3+j/2);
+      norm.set(extra.subarray(j+3,j+6),nv*3+j/2);
+    }
+    g.setAttribute('position',new T.BufferAttribute(pos,3));
+    g.setAttribute('normal',new T.BufferAttribute(norm,3));
+    g.setIndex(idx);g.computeBoundingSphere();piece.geometry=g;
+  }
+  // The open lower recess supports the back of the servo. A dark end
+  // cap, a finned center block and a separate gearbox sit inside the drum.
+  const floorAt=z=>low[1]+7.4/Math.cos(tilt)-(z-low[2])*Math.tan(tilt);
+  const ledge=outline([[-34,floorAt(-34)],[-15,floorAt(-15)],[-15,1417.5],[2,1417.5],[2,1422],[-34,1422]]);
+  plate(leanMount,'Lean pedestal',ledge,14,iron,[7,0,0],'x');
+  const coat=finish('Lean servo graphite',0x464950,.57,.34);
+  const caseAt=(n,y0,y1,w,d,r,mat)=>rounded(leanDrive,n,w,y1-y0,d,r,mat,[-3.5,(y0+y1)/2,-6],.23);
+  caseAt('Lean end cover',1422,1429.8,23,18,1.45,iron);
+  caseAt('Lean case seal',1429.8,1430.6,22.5,17.6,1.1,rubber);
+  caseAt('Lean motor housing',1430.6,1460.9,22.4,17.55,1.2,coat);
+  for(const s of sides)for(let i=0;i<7;i++)
+    rounded(leanDrive,'Lean cooling rib',.64,1.96,14.6,.19,anod,[-3.5+s*11.52,1435+i*3.56,-6],.07);
+  caseAt('Lean gearbox seal',1460.9,1461.7,22.5,17.6,1.1,rubber);
+  caseAt('Lean gearbox',1461.7,1483,23,18,1.7,panel);
+  for(const y of [1426,1464])for(const z of [-12.2,.2])
+    bolt(leanDrive,'Lean cover screw',[-15,y,z],'x',-1,1.05,nickel);
+  rounded(leanDrive,'Lower lead boot',6,4.2,3.8,.6,rubber,[-10.6,1426,-16.9],.14);
+  // Pose is measured from the moving case to the fixed output. The
+  // two amber marks align at Home. They are visualization aids.
+  const p=axis.slice(1);
+  ann(leanDrive,'Lean output socket',4.2,8.4,0,1.24,nut,[-15,...p]).rotation.z=pi/2;
+  ann(leanDrive,'Lean output race',4.15,6.85,0,.54,nickel,[-16.24,...p]).rotation.z=pi/2;
+  disk(leanRotor,'Lean reaction shaft',4,32,brushed,[-31,...p],'x',56);
+  ann(leanRotor,'Lean output hub',4,6.34,0,3.4,iron,[-17.05,...p],.32).rotation.z=pi/2;
+  // Keep the collar clear of the rotating ear, including its rolled lip.
+  ann(leanRotor,'Lean shaft collar',4,7.25,0,5.2,nut,[-41.19,...p],.55).rotation.z=pi/2;
+  bolt(leanRotor,'Lean collar lock',[-43.92,axis[1],axis[2]-7.25],'z',-1,1.42,nickel);
+  block(leanDrive,'Lean case index',1.15,.81,.17,cableAmber,[-15.59,axis[1],axis[2]-8.485]);
+  block(leanRotor,'Lean hub index',2.74,.77,.17,cableAmber,[-18.75,axis[1],axis[2]-6.425]);
   const bearingSeat=roundSeat(28.8);
   // The polished rail crosses the front window on a steeper axis
   // than the green casting. The seat clears it at both inclined faces.
@@ -1314,7 +1371,7 @@ host.buildExterior = function buildExterior() {
   // The red/white pair descends from the recessed socket behind the
   // arbor. Only the short visible segment is constrained to the drum.
   const wireStart=u=>new T.Vector3(-14,u,-29).applyQuaternion(recess.quaternion).add(new T.Vector3(...low)).toArray();
-  const rearSense=[wireStart(5),wireStart(-.3),wireStart(-3.9),[-10,1403,-30],[6,1402,-37],[19,1400,-50],
+  const rearSense=[[-10.6,1426,-18.8],[-12,1426,-25],[-14,1423.4,-33.4],wireStart(5),wireStart(-.3),wireStart(-3.9),[-10,1403,-30],[6,1402,-37],[19,1400,-50],
     [22,1393,-64],[21,1374,-80],[19,1355,-93],[17,1333,-102],[15,1313,-105],[12,1303,-104]];
   ribbon(neck,'Paired neck leads',rearSense,[1,0,0],[cableWhite,redFlex],1.89,.75);
   const hang=[[52,1440,-46],[52,1416,-56],[47,1388,-64],[38,1356,-69],
@@ -1336,7 +1393,7 @@ host.buildExterior = function buildExterior() {
     const tied=['A024','A025','A026','A027','A028'].includes(key);
     // The later workbench views have an extra front extension bundle.
     // In View 5320 the drum lead is visible and the loose extensions are absent.
-    const study=/^chest-\d/.test(key||'')||key==='NeckDrive'||key==='Bracket'||key==='Axle'||key==='A020';
+    const study=/^chest-\d/.test(key||'')||key==='NeckDrive'||key==='Bracket'||key==='Lean'||key==='Axle'||key==='A020';
     dressed.visible=tied;loose.visible=!(tied||study);
     for(const o of servoLeads.children){
       if(o.name.includes(' service loop · '))o.visible=!(tied||study);
@@ -1347,6 +1404,6 @@ host.buildExterior = function buildExterior() {
 
   const linkage=host.buildHeadInterior?.({head,neck,neckBracket,post,lowerDrive,shaft,part,at,shape,block,rounded,roundRect,disk,plate,ann,turned,bolt,hole,outline,print,finish,loom,hose,
     anod,slot,iron,brushed,nickel,nut,zinc,brass,chip,cableRed,cableAmber,cableBrown,cableBlue,cableWhite,cableGreen,orange,emerald,strapMatch});
-  return {head,linkage,strap,matchPose,torso,frame,waist,shelf,neck,electronics,wiring,speaker,controller,maestro,amplifier,battery};
+  return {head,linkage,strap,matchPose,torso,frame,waist,shelf,neck,sleeve,saddle,leanDrive,leanMount,leanRotor,electronics,wiring,speaker,controller,maestro,amplifier,battery};
 };
 })(window);
