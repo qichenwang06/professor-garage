@@ -4,6 +4,23 @@
 
 [![The gold and teal Professor robot beside the workshop bench, rendered in 3D](previews/Workshop.jpg)](https://qichenwang06.github.io/professor-garage/)
 
+## Move the four waist servos
+
+[**Drive the waist**](https://qichenwang06.github.io/professor-garage/#Waist&drives) · [See the offset crank](https://qichenwang06.github.io/professor-garage/#SideLink&waist-left-side&drives) · [Compare 16 trials](https://qichenwang06.github.io/professor-garage/docs/drive-test.html#compare)
+
+| In the Waist tab | What to watch |
+| --- | --- |
+| Pitch · upper 18 and 20 | The ends of the short servo arms move the silver rods. Both side plates pivot on the lower hinge. |
+| Roll · lower 17 and 19 | The two round horns pull against fixed base studs. Both sides support the leaning cradle. |
+| Test one | An unpowered partner has zero motor torque. Holding resists the motion up to the estimated limit. |
+| Load | Add a spring or lock either axis where it is. Compare the requested and actual lean. |
+
+[![Off-center crank and silver rod on the upper left drive](previews/UpperLink.jpg)](https://qichenwang06.github.io/professor-garage/#SideLink&drives)
+
+**Try the same command twice.** Start drive 18 at +18° against the test spring, first with drive 20 [unpowered](https://qichenwang06.github.io/professor-garage/#SideLink&drives&trial18&spring), then [holding](https://qichenwang06.github.io/professor-garage/#SideLink&drives&trial18&spring&hold). At one simulated second, forward lean in the reference runs was 4.20° and 0.84°. The bars on the comparison page show recorded results. The Garage integrates each run live.
+
+The Garage uses MuJoCo 4.2.0 in a local browser worker. One 0.5 ms step advances the 20 torque-controlled outputs, rigid links, 84 rollers and 454 exposed gear and sprocket teeth. The speed indicator shows simulated seconds per real second. Slow machines keep all contacts. The photo comparison tool pauses the solver while it matches a still view.
+
 ## Move the shoulders and neck
 
 [Rotate the arm](https://qichenwang06.github.io/professor-garage/#Pinions&drives&inspection&rotate) · [Raise and lower it](https://qichenwang06.github.io/professor-garage/#Pinions&drives&inspection&raise) · [See the neck lean servo](https://qichenwang06.github.io/professor-garage/#Lean&neck-lean&drives&inspection) · [Replay the lean](https://qichenwang06.github.io/professor-garage/#Lean&drives&servos&inspection&replay)
@@ -12,10 +29,10 @@
 
 | From Home | Pinion 1 | Pinion 2 | Result |
 | --- | ---: | ---: | --- |
-| Rotate arm +24° | +24° | +24° | The upper arm rotates 24°. |
-| Raise / lower +12° | +24° | −24° | The upper arm rises outward 12°. |
+| Rotate arm +24° | +24° | +24° | Ideal rotation is 24°. |
+| Raise / lower +12° | +24° | −24° | Ideal outward lift is 12°. |
 
-Both pinions always travel equal amounts in a step. If either reaches its limit, both stop. A change that needs both rotation and lift runs in two paired steps. You can inspect either pinion separately. Each one opens the same paired controls.
+The controller requests equal increments on both pinions. A shaft fault or a synchronization error brakes the pair. If either reaches its limit, both stop. A change that needs both rotation and lift runs in two paired steps. You can inspect either pinion separately. Each one opens the same paired controls.
 
 **Head → Lean** opens the green tube. Try **Individual servos → Neck lean**, then change **Neck turn**. The lower motor turns the head and rides with the tube as it leans. The shoulder axle stays on the white posts behind the bracket. The internal mount, shaft connection and ±8° range are estimates. The animation runs entirely in the browser and sends no commands to the robot.
 
@@ -62,8 +79,12 @@ The website ships with renders, interactive meshes and camera data. The original
 
 ## Run locally
 
-Use a browser with WebGL. After cloning this repository, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). All runtime files are included. GitHub Pages serves the root of `main` directly.
+Use a modern browser with WebGL and WebAssembly. Open the downloaded index.html directly to run offline. No login, Python package or separate physics installation is needed for this view. After cloning this repository, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). All runtime files are included. GitHub Pages serves the root of `main` directly.
+
+The simulation has no hardware output. Motor caps, speed, inertia, linkage dimensions and the enclosed neck coupling are estimates. The exposed teeth collide in the dynamics model. Shell and wire clearances have separate sample checks. Use the results to study motion and control. Real loads, impact forces and safe travel need physical measurements.
 
 ## Credits
 
 Jesse_M created the mechanical reference assembly and the reference head and Torso Version 3. The adapted shell designs retain their [Attribution–NonCommercial–ShareAlike terms and source credits](assets/JESSE-M-SHELLS-LICENSE.txt). [Three.js and OrbitControls](assets/THREE-LICENSE.txt) are distributed under the MIT license.
+
+[MuJoCo](https://github.com/google-deepmind/mujoco) is distributed under the [Apache 2.0 license](assets/dynamics/LICENSE) with [third-party notices](assets/dynamics/LICENSES_THIRD_PARTY.md). The packaged browser build uses the official single-threaded WebAssembly binary. JavaScript bindings were adapted for offline use and a content policy that prohibits JavaScript evaluation from strings.

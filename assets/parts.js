@@ -42,6 +42,7 @@ function assemble() {
     a.q[5]=0;
     applyArm(a);
   }
+  exterior.waistModel?.mount();
   robot.updateMatrixWorld(true);
   if(window.mapProfessorDrives)exterior.actuators=window.mapProfessorDrives(exterior);
   return exterior;

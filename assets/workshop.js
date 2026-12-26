@@ -17,7 +17,7 @@
  const lighting=window.buildLighting({T,renderer,scene,camera,garage,robot,exterior});
  const clearance=window.createClearance({T,robot,exterior,arms,applyArm,scene});
  const batching=window.buildBatches({T,robot,arms,exterior});
- let headTools,match,needsPaint=true,dirtyShadow=true,manager,inspection,currentCut=false,lightState=false,hintTimeout=0,sceneStamp='';
+ let physics,headTools,match,needsPaint=true,dirtyShadow=true,manager,inspection,currentCut=false,lightState=false,hintTimeout=0,sceneStamp='';
  const redraw=()=>{needsPaint=true;};
  const notify=text=>{el('hint').textContent=text;el('hint').hidden=false;clearTimeout(hintTimeout);hintTimeout=setTimeout(()=>el('hint').hidden=true,2200)};
  // Ghost only the parts that hide the active mechanism. Other views keep the real assembly solid.
@@ -70,12 +70,13 @@
    viewChanged:name=>{
      const pairChanged=document.body.classList.contains('pairedView')!==(name==='Pinions');
      document.body.classList.toggle('pairedView',name==='Pinions');
-     if(name==='Pinions'&&headTools?.state.page==='head')headTools.show('arm',false);
+     if(['Pinions','Shoulders','Motors','Elbow','Forearm','Wrist'].includes(name)&&headTools?.state.page!=='arm')headTools?.show('arm',false);
+     if(['Waist','Cradle','SideLink','OtherLink','LeanBody'].includes(name)&&headTools?.state.page!=='waist')headTools?.show('waist',false);
      if(pairChanged&&stage.clientWidth<=600)director.resize();
      exterior.matchPose?.(null,name);
      headTools?.viewChanged(name);
      if(name==='Ear'&&headTools?.fitted==='both')headTools.covers('Right');
-     if(['Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(name)&&headTools?.state.page==='arm')headTools.show('head',false);
+     if(['Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(name)&&headTools?.state.page!=='head')headTools?.show('head',false);
    }});
  manager=createMovement({arms,redraw,choose:director.choose,sideChanged:director.sideChange,notify,clearance});
  inspection=window.createInspector({T,canvas,camera,robot,arms,exterior,manager,redraw,notify,controls});
@@ -123,6 +124,7 @@
  }
  panel(!mobile.matches);resize();
  new ResizeObserver(resize).observe(stage);
+ physics=startProfessorPhysics({T,exterior,arms,manager,headTools,director,notify,redraw});
  const query=location.hash.slice(1).split('&');
  director.choose(Object.hasOwn(director.views,query[0])?query[0]:'Garage',true);
  if(query.includes('clean'))focus(true);
@@ -147,8 +149,11 @@
  function update(now){
    const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
    if(!match?.active){
-     if(headTools.advance(dt))needsPaint=true;
-     if(manager.advance(dt))needsPaint=true;
+     if(!physics.paused){
+       if(headTools.advance(dt))needsPaint=true;
+       if(manager.advance(dt))needsPaint=true;
+     }
+     if(physics.update(now,needsPaint)){needsPaint=true;dirtyShadow=true}
      if(director.advance(dt))needsPaint=true;
      controls.update();
    }
@@ -160,7 +165,7 @@
  match=window.createPhotoMatch({T,renderer,scene,canvas,stage,arms,exterior,controls,lighting,garage,inspection,cut,
     getCut:()=>currentCut,view:()=>director.current,redraw,shadow:()=>{dirtyShadow=true},lightOn:()=>lightState,mobile,
     restoreLayout:wasMobile=>{if(mobile.matches!==wasMobile)panel(!mobile.matches);resize()}});
- window.simulation={headTools,match,batching,scene,renderer,robot,arms,exterior,garage,camera,controls,lighting,manager,director,inspection,clearance,draw,redraw,
+ window.simulation={physics,headTools,match,batching,scene,renderer,robot,arms,exterior,garage,camera,controls,lighting,manager,director,inspection,clearance,draw,redraw,
      pose:()=>Object.fromEntries(Object.keys(arms).map(s=>[s,ProfessorRig.diagnostics(s)])),get paints(){return tick},get cutaway(){return currentCut}};
  function openPreset(fields,start=false){
    const name=fields[0],requested=fields.find(k=>exterior.actuators.byId.has(k));
@@ -198,12 +203,19 @@
    }
    if(fields.includes('servos')||requested==='neck-lean')headTools.mode('drives');
    if(fields.includes('drives'))panel(true);
+   const trial=fields.find(k=>/^trial(17|18|19|20)$/.test(k));
+   if(trial&&['SideLink','OtherLink','Cradle','Waist'].includes(name)){
+     manager.reset();headTools.reset(false);headTools.show('waist',false);
+     physics.trial(Number(trial.slice(5)),fields.includes('hold'),fields.includes('spring'));
+     panel(true);
+   }
    if(name==='Pinions'){
      if(fields.includes('rotate'))manager.start('solo','R');
      else if(fields.includes('raise'))manager.start('solo','Y');
    }
    if(fields.includes('replay')&&['Axle','Bracket','NeckDrive','Lean'].includes(name))headTools.replay();
  }
+ new ResizeObserver(()=>{if(!match?.active)director.resize()}).observe(el('panel'));
  openPreset(query,true);
  window.addEventListener('hashchange',e=>openPreset(new URL(e.newURL).hash.slice(1).split('&')));
  draw();el('loading').hidden=true;last=performance.now();requestAnimationFrame(update);

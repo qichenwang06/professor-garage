@@ -45,9 +45,18 @@ footer{padding:24px 0 54px}a:focus-visible{outline:3px solid #d4970a}
 <main>
 <div class="hero">
 <a href="../previews/Workshop.jpg"><img alt="Three-quarter view of the Professor beside a green bench, lit pegboard and overhead storage rack" src="../previews/Workshop.jpg"></a>
-<div class="intro"><div><div class="label">Garage reconstruction &nbsp; / &nbsp; 25 Dec 2026</div><h1>The Professor</h1></div>
-<p>Look inside the green neck tube, then watch the two shoulder pinions rotate and lift the upper arm.</p></div>
+<div class="intro"><div><div class="label">Garage reconstruction &nbsp; / &nbsp; 26 Dec 2026</div><h1>The Professor</h1></div>
+<p>Turn the four waist drives, follow torque through the shoulder gears and look inside the green neck tube.</p></div>
 </div>
+<section class="split" id="waist">
+<div><div class="label">Live physics &nbsp; / &nbsp; Four waist drives</div>
+<h2>How the chest leans</h2>
+<p>In <a href="../index.html#SideLink&amp;drives">Left link</a>, move <b>Pitch</b>. The pin at the end of the short black arm traces an arc. A silver rod pushes or pulls the torso plate around its lower hinge. Drives 18 and 20 share that job.</p>
+<p>In <a href="../index.html#Cradle&amp;drives">Front</a>, move <b>Roll</b>. Drives 17 and 19 turn the round discs. The studs at the base stay still as the cradle tips.</p>
+<p>Choose <b>Test one</b> to move a single waist drive. A holding partner can resist up to its estimated torque limit. Watch the target, the actual movement and the torque change together. <a href="drive-test.html#compare">Compare 16 matched trials ↗</a></p>
+</div>
+<figure><a href="drive-test.html"><img src="../previews/FourDrives.jpg" alt="The servo cradle at a combined forward and side lean"></a><figcaption>Offset pins on the two upper arms and two lower discs drive four rigid links. <a href="../index.html#Waist&amp;drives">Try a combined lean ↗</a></figcaption></figure>
+</section>
 <section id="linkage">
 <div class="label">01 &nbsp; Head and neck</div><h2>Follow the shaft through the chest</h2>
 <p>In the <a href="../index.html#match/chest-screen">earlier view</a>, a tab tied the black plate to the horizontal axle. The <a href="../index.html#match/chest-1375">low side angle</a> shows why it had to go. The green drum carries the black bracket. Behind it, the shoulder axle passes through two white posts.</p>
@@ -91,8 +100,8 @@ footer{padding:24px 0 54px}a:focus-visible{outline:3px solid #d4970a}
 <table><thead><tr><th>Drive</th><th>Relationship used in the reconstruction</th></tr></thead>
 <tbody>
 <tr><td>Shoulder plate</td><td>The 16-tooth drive sprocket turns a 24-tooth wheel. The model uses 42 links at a nominal 6.35 mm pitch. Part of the real chain is hidden.</td></tr>
-<tr><td>Differential</td><td>For pinion readings B and C, arm rotation is (B + C) ÷ 2 and outward lift is (B − C) ÷ 4. A change that needs both uses two consecutive paired movements. Both readings can change even when one passes through 0°.</td></tr>
-<tr><td>Elbow</td><td>The slider sets the elbow angle. A geometry calculation finds the crank angle that keeps the two ball centers 176.346 mm apart.</td></tr>
+<tr><td>Differential</td><td>For pinion goals B and C, ideal arm rotation is (B + C) ÷ 2 and outward lift is (B − C) ÷ 4. Contact between the bevel teeth determines actual travel. A change that needs both uses two consecutive paired movements. Both readings can change even when one passes through 0°.</td></tr>
+<tr><td>Elbow</td><td>The slider sets an elbow goal. The servo turns the crank and the fixed-length pushrod moves the elbow.</td></tr>
 <tr><td>Wrist</td><td>Both modeled flange faces turn together. The physical coupling and driven side remain unverified. No hand motion has been added.</td></tr>
 </tbody></table>
 </section>
@@ -116,9 +125,12 @@ footer{padding:24px 0 54px}a:focus-visible{outline:3px solid #d4970a}
 <tr><td><a href="../index.html#match/A026">A026</a></td><td>Look for the two slanted openings above the drive shelf.</td></tr>
 <tr><td><a href="../index.html#match/A027">A027</a></td><td>Examine the pair of chain drives on either side of the neck.</td></tr>
 </tbody></table><p class="call">The original ten views also work as a <a href="photo-match.html#A032/full">rendered gallery</a> if your device cannot display the live 3D model.</p></div></section>
-<section><div class="label">06 &nbsp; Checks and limits</div><h2>What was verified</h2>
+<section><div class="label">06 &nbsp; Checks and limits</div><h2>V9 and earlier checks</h2>
 <table><thead><tr><th>Test</th><th>Observed result</th></tr></thead><tbody>
-<tr><td>Paired motion</td><td>Across 628 sampled frames the two input shafts and gears moved equal amounts or held together. The controls and rig rejected all 50 invalid commands tested. The neck test checked 129 lean angles.</td></tr>
+<tr><td>Waist</td><td>All four drives ran with the partner unpowered and holding, each with and without a resisting spring. Removing both links on an axis in a separate test stopped the transmission of drive torque.</td></tr>
+<tr><td>Gear contact</td><td>The 11-tooth pair transferred torque through its teeth in both simulators. Disabling contact stopped the free gear. Tested peak contact force varied with the time step.</td></tr>
+<tr><td>Paired stops</td><td>Both runtimes rejected 50 invalid shoulder inputs. Braking a single shaft in each of eight jam trials stopped the pair within 0.13 simulated seconds.</td></tr>
+<tr><td>V8 paired motion</td><td>In the original kinematic test across 628 sampled frames the two input shafts and gears moved equal amounts or held together. The controls and rig rejected all 50 invalid commands tested. The neck test checked 129 lean angles.</td></tr>
 <tr><td>Neck bracket and shoulder axle</td><td>The side plate clears the bare axle by 29.8 mm at Home and 16.7 mm at the closest of 129 modeled settings. In 15 matched views the median landmark error fell from 5.99% to 0.54% of the long side. The same landmarks guided the fit.</td></tr>
 <tr><td>Earlier head and neck comparison</td><td>Of 64 traces visible in both versions, 60 moved closer to the workshop images. The median gap fell from 5.51% to 0.93% of the long image side. Both versions use the same fitted views. The rear chest opening, loose wires and strap positions still differ.</td></tr>
 <tr><td>Original ten views</td><td>At a 1,056 px long edge, the median gap to the traced head outline fell from 15.93 to 2.70 px. The chest gap fell from 26.73 to 7.48 px. The same photos guided the fit. These gaps measure image agreement.</td></tr>

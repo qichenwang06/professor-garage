@@ -9,11 +9,11 @@ host.buildExterior = function buildExterior() {
   const mm = n => n / 1000, xyz = p => p.map(mm);
   const pi = Math.PI, sides = [-1,1], origin = [0,0,0];
   const sideName = s => s > 0 ? 'Left' : 'Right';
-  const scan = 'November 28 scan · P10-A017, A018, A032 · IMG_5158';
-  const waistPhoto = 'P10-A019, A022, A024, A032 · IMG_5155';
-  const chestPhoto = 'P10-A020, A027, A035 · IMG_5155';
-  const boardPhoto = 'IMG_5154 · P10-A040';
-  const leadsPhoto = 'IMG_5153–5155 · P10-A028, A035';
+  const scan = 'November 28 scan · P10-A017, A018, A032 · View 5158';
+  const waistPhoto = 'P10-A019, A022, A024, A032 · View 5155';
+  const chestPhoto = 'P10-A020, A027, A035 · View 5155';
+  const boardPhoto = 'View 5154 · P10-A040';
+  const leadsPhoto = 'View 5153–5155 · P10-A028, A035';
   function tag(o,name,detail,source) {
     o.name = name;
     o.userData.info = {name,detail,source};
@@ -310,7 +310,7 @@ host.buildExterior = function buildExterior() {
     gusset(rails,'Lower gusset',[s*110,562,0],21,brushed,-s*pi/2,-1);
   }
   profile2040(rails,'Battery cross rail',[-110,572,0],220,'battery');
-  const baffles=part(frame,'Equipment panels','The large panel carries the speaker and control boards. The smaller panel carries the amplifier below the battery rail.','P10-A017, A032, A040 · IMG_5153–5154');
+  const baffles=part(frame,'Equipment panels','The large panel carries the speaker and control boards. The smaller panel carries the amplifier below the battery rail.','P10-A017, A032, A040 · View 5153–5154');
   const upper=roundRect(0,0,259,326,1.5); hole(upper,0,91,57);
   plate(baffles,'Speaker baffle with central opening',upper,3,panel,[0,829,20]);
   plate(baffles,'Lower audio plate',roundRect(0,0,259,135,1.5),3,panel,[0,506.5,20]);
@@ -319,7 +319,7 @@ host.buildExterior = function buildExterior() {
     for(const y of [980,668])block(baffles,'Folded panel return',2,15,5,iron,[s*128,y,18]);
   }
 
-  const speaker=part(frame,'Goldwood GM-65/4 speaker','The recessed black cone faces forward. The gold-colored magnet cap and the two spade terminals face the electronics bay.','IMG_5154, IMG_5159 · P10-A032, A040',[0,920,0]);
+  const speaker=part(frame,'Goldwood GM-65/4 speaker','The recessed black cone faces forward. The gold-colored magnet cap and the two spade terminals face the electronics bay.','View 5154, View 5159 · P10-A032, A040',[0,920,0]);
   // Revolved cross sections include the cone, dust cap, roll surround and basket.
   turned(speaker,'Stamped driver basket',[[32,-20],[35,-18],[39,-10],[56,17],[56,19.35],[66,19.35],[66,24],[57,24],[54,22],[53,18],[37,-7],[31,-15],[32,-20]],iron,origin,'z',68);
   turned(speaker,'Paper cone',[[.05,-4],[7,-5],[17,-9],[23,-7],[49,17.5],[50,19],[48,19],[22,-5],[17,-7],[7,-3],[.05,-2],[.05,-4]],paper,origin,'z',68);
@@ -348,22 +348,59 @@ host.buildExterior = function buildExterior() {
     disk(g,'Crimp collar',2.7,7,cableRed,[0,-10,0]);
   }
 
-  // Waist assembly. The pose is fixed. Shafts and rod ends are intentionally
-  // separate so the rear plate, exposed bearings and connecting links can be read.
-  const waist=part(robot,'Waist linkage','A round base carries the black cradle and its paired front and side links. The modeled joint angles are fixed.',waistPhoto);
-  const swivel=part(waist,'Turntable base','A silver ring separates the black mounting flange from the two upper rails. Six studs retain the illustrated flange.',waistPhoto);
+  // The fixed pedestal, roll carrier, four horn shafts and rigid silver links
+  // have separate transforms. Dimensions come from the same model as the solver.
+  const K=professorKinematics(host.ProfessorModel.config.geometry);
+  const spec=host.ProfessorModel.config.geometry.waist;
+  const waist=part(robot,'Waist linkage','The two upper cranks pitch the chest on its side plates. Both front horns bear against the fixed base to roll the cradle.',waistPhoto);
+  const swivel=part(waist,'Turntable base','Six studs hold the illustrated flange. The lower link anchors stay fixed as the cradle rolls.',waistPhoto);
+  const rollStage=at(waist,'Waist roll bearing'),cranks={},links={};
+  const ties=part(rollStage,'Ball links and side plates','Four rigid silver rods pivot at eight ball centers. The two upper pins sit on offset servo arms.','P10-A025, A024, A032 · View 4101');
+  const plates=at(ties,'Hinged side plates');
+  const bearing=(g,name,p,axis,sgn,r,mat=nickel)=>{
+    // Spherical race follows the 4.48 mm ball, leaving clearance at both lips.
+    const curve=Array.from({length:13},(_,j)=>{const y=3.2-6.4*j/12;return [Math.sqrt(4.61**2-y**2),y]});
+    const item=turned(g,name,[curve.at(-1),[r-.37,-3.2],[r,-2.83],[r,2.83],[r-.37,3.2],...curve],mat,p,'y',48);
+    if(axis==='x')item.rotation.z=-pi/2;else item.rotation.x=pi/2;
+    return item;
+  };
+  function jointLink(s,name,model,axis,sgn){
+    const a=model.pin,b=model.anchor;
+    const g=at(ties,name),v=new T.Vector3(...a),w=new T.Vector3(...b),point=t=>v.clone().lerp(w,t).toArray();
+    const L=model.length;
+    span(g,'Threaded shank',point(8/L),point(1-8/L),2.55,nickel,20);
+    for(const u of [0,1]){
+      const toward=u?-1:1,atDistance=d=>point(u+toward*d/L),p=point(u);
+      bearing(g,'Rod-end eye',p,axis,sgn,7.4,zinc);
+      span(g,'Rod-end sleeve',atDistance(5.8),atDistance(Math.min(22,L*.33)),3.85,brushed,22);
+      const d=Math.min(22,L*.33);
+      span(g,'Lock nut',atDistance(d),atDistance(d+3.6),4.35,zinc,6);
+      const ballMount=u?(axis==='x'?plates:swivel):cranks[model.id];
+      const seat=at(ballMount,name+(u?' · anchor stud':' · drive stud'));
+      const lip=Math.sqrt(4.48**2-2.55**2);
+      const bush=Array.from({length:21},(_,j)=>{const y=lip*(j/10-1);return [Math.sqrt(4.48**2-y*y),y]});
+      const sphere=turned(seat,'Spherical bush',[...bush,bush[0]],nut,p,'y',40);
+      if(axis==='x')sphere.rotation.z=-pi/2;else sphere.rotation.x=pi/2;
+      const plus=h=>p.map((n,k)=>k==='xyz'.indexOf(axis)?n+sgn*h:n);
+      disk(seat,'Ball stud shaft',2.5,11.8,brushed,plus(-1.75),axis);
+      bolt(seat,'Pivot pin',plus(4.1),axis,sgn,2.7,slot);
+    }
+    links[model.id]=g;
+  }
+
   disk(swivel,'Rail mounting disc',69,8,brushed,[0,1066,0],'y',72);
   disk(swivel,'Bearing parting line',68.4,1.2,slot,[0,1070.6,0],'y',72);
-  disk(swivel,'Turntable flange',68.8,7.5,iron,[0,1074.95,0],'y',72);
+  disk(swivel,'Turntable flange',68.8,7,iron,[0,1074.7,0],'y',72);
   ring(swivel,'Bearing edge',68,.72,nickel,[0,1069,0],'y',72);
-  turned(swivel,'Curved waist pedestal',[[0,1078],[56,1078],[55,1091],[50,1102],[41,1112],[35,1118],[35,1126],[0,1126]],iron,origin);
+  turned(swivel,'Curved waist pedestal',[[0,1078.2],[56,1078.2],[55,1089],[50,1095],[38,1104],[24,1108],[18,1109],[0,1109]],iron,origin);
+  rounded(swivel,'Roll axis pedestal',19,18,22,2,iron,[0,1117.98,0]);
   for(let i=0;i<6;i++){
     const a=pi*i/3+pi/6,x=62*Math.sin(a),z=62*Math.cos(a);
-    disk(swivel,'Flange washer',4.8,1,brushed,[x,1079.1,z]);
-    disk(swivel,'Flange nut',4,3.8,nickel,[x,1081.4,z],'y',6);
-    disk(swivel,'Stud',2.4,3,brushed,[x,1084,z]);
+    disk(swivel,'Flange washer',4.8,1,brushed,[x,1078.7,z]);
+    disk(swivel,'Flange nut',4,3.8,nickel,[x,1081.1,z],'y',6);
+    disk(swivel,'Stud',2.4,3,brushed,[x,1083.6,z]);
   }
-  const cradle=part(waist,'Servo cradle','Two red-banded housings sit across the upper opening. The lower rear caps, front hubs and four link ends follow the installed assembly.',waistPhoto);
+  const cradle=part(rollStage,'Servo cradle','Two red-banded housings sit across the upper opening. The lower rear caps, front hubs and four link ends follow the installed assembly.',waistPhoto);
   const arch=new T.Shape();
   arch.moveTo(-.076,1.182);arch.quadraticCurveTo(-.076,1.201,-.059,1.200);
   arch.bezierCurveTo(-.046,1.199,-.033,1.174,0,1.174);
@@ -373,73 +410,96 @@ host.buildExterior = function buildExterior() {
   arch.bezierCurveTo(.032,1.105,.025,1.119,0,1.119);
   arch.bezierCurveTo(-.025,1.119,-.032,1.105,-.046,1.104);
   arch.quadraticCurveTo(-.074,1.103,-.076,1.133);arch.closePath();
-  plate(cradle,'Arched front cheek',arch,10,iron,[0,0,31],'z',1.2);
-  block(cradle,'Lower mounting bridge',153,10,71,iron,[0,1122,-4]);
-  block(cradle,'Center bearing block',24,40,56,iron,[0,1144,-1]);
+  for(const s of sides)hole(arch,s*spec.lower.shaft[0],spec.lower.shaft[1],5.45);
+  plate(cradle,'Arched front cheek',arch,10,iron,[0,0,31],'z',.73,14);
+  for(const s of sides)block(cradle,'Lower mounting bridge',61,8,70,iron,[s*45,1124,-4]);
+  block(cradle,'Center bearing block',30,35,56,iron,[0,1145.4,-1]);
+  for(const s of sides){
+    const mount=roundRect(0,1129,19,33,4);hole(mount,0,1120,5.7);
+    plate(cradle,'Roll trunnion',mount,6,iron,[0,0,s*23-3],'z',.23,18);
+  }
   for(const s of sides){
     const xs=sideName(s);
-    rounded(cradle,xs+' end cheek',7,81,73,2.5,iron,[s*74.5,1157,-2],.7);
+    const wall=roundRect(-2,1157,71.6,79.6,2.5);
+    hole(wall,spec.upper.shaft[2],spec.upper.shaft[1],8.25);
+    plate(cradle,xs+' end cheek',wall,7,iron,[s*74.5+3.5,0,0],'x',.7,18);
     // Lower housings face the two round output plates on the front.
     rounded(cradle,xs+' rear waist cap',60,31,17,3,chip,[s*41,1144,-33]);
     block(cradle,xs+' lower red case',58,30,28,burgundy,[s*41,1144,-10.5]);
-    rounded(cradle,xs+' forward casing',59,31,28,3,iron,[s*41,1144,17.5]);
+    const frontShell=roundRect(0,0,58.3,30.3,3);
+    hole(frontShell,s*(spec.lower.shaft[0]-41),spec.lower.shaft[1]-1144,5.02);
+    plate(cradle,xs+' forward casing',frontShell,28,iron,[s*41,1144,3.5],'z',.35,16);
     disk(cradle,xs+' cable relief',8.4,2,rubber,[s*53,1144,-42.2],'z');
     disk(cradle,xs+' cable gland',4.2,3,nut,[s*53,1144,-44],'z');
     for(const x of [15,66])for(const y of [1132,1156])disk(cradle,'Rear case screw',1.6,1,brass,[s*x,y,-42],'z');
     const a=at(cradle,xs+' upper waist housing',[s*40,1179,-4]);a.rotation.y=s*pi/2;
     for(const [p,d,m,n] of [[-23.8,11,chip,'Rear end cap'],[-7,22.6,burgundy,'Anodized center'],[14.5,21.4,chip,'Gear housing'],[27,4,nut,'Side flange']]){
-      rounded(a,n,63,34,d,3,m,[0,0,p],.45);
+      if(n==='Side flange'){
+        const flange=roundRect(0,0,62.1,33.1,3);
+        hole(flange,-s*(spec.upper.shaft[2]+4),spec.upper.shaft[1]-1179,5.98);
+        plate(a,n,flange,d,m,[0,0,p-d/2],'z',.45,16);
+      }else rounded(a,n,63,34,d,3,m,[0,0,p],.45);
     }
     const marking=print(a,'Servo casing legend','60 Kg  RDS5160',50,9,[0,17.15,-7]);
     if(marking)marking.rotation.x=-pi/2;
     for(const x of [-27,27])for(const y of [-13,13])disk(a,'Case screw',1.5,1,brushed,[x,y,29],'z');
-    disk(cradle,xs+' output collar',23,3,nut,[s*52,1136,42],'z',42);
-    disk(cradle,xs+' output cap',20.5,4,iron,[s*52,1136,44.5],'z',42);
-    ring(cradle,xs+' machined lip',19.1,.9,nickel,[s*52,1136,46.4],'z');
+    const lower=K.stages[s>0?17:19],upper=K.stages[s>0?18:20];
+    const low=cranks[lower.id]=at(ties,xs+' circular servo horn');
+    const high=cranks[upper.id]=part(ties,xs+' upper crank','The side rod is pinned to the end of a black servo arm. Its inferred length is '+upper.radius.toFixed(1)+' mm.','P10-A025 · View 4101');
+    const [cx,cy,cz]=lower.shaft,[px,py]=lower.pin;
+    ann(cradle,xs+' output collar',4.72,22.1,0,1.36,nut,[cx,cy,41]).rotation.x=pi/2;
+    disk(low,xs+' output cap',20.5,4,iron,[cx,cy,44.55],'z',52);
+    ring(low,xs+' machined lip',19.1,.86,nickel,[cx,cy,46.35],'z');
+    disk(low,xs+' front spindle',4.4,39.65,nut,[cx,cy,23.425],'z');
+    bolt(low,'Central horn screw',[cx,cy,46.6],'z',1,2.1,slot);
     for(let k=0;k<4;k++){
-      const a=pi/4+k*pi/2;
-      disk(cradle,'Circular horn screw',1.9,1.8,zinc,[s*52+14*Math.cos(a),1136+14*Math.sin(a),47],'z');
+      const a=pi/4+k*pi/2,x=cx+14*Math.cos(a),y=cy+14*Math.sin(a);
+      if(Math.hypot(x-px,y-py)>8)disk(low,'Circular horn screw',1.89,1.45,zinc,[x,y,47.2],'z');
     }
-    disk(cradle,xs+' eccentric boss',8,6,nickel,[s*58,1133,49],'z');
-    disk(cradle,xs+' side pivot boss',14,9,iron,[s*79,1178,16],'x');
+    disk(low,xs+' eccentric boss',6.9,4.9,brushed,[px,py,cz-6.5],'z');
+    const [hx,hy,hz]=upper.shaft,[,ey,ez]=upper.pin;
+    // Short black arm behind the eye, with a concentric collar at the motor.
+    ann(cradle,xs+' side pivot boss',7.3,13.7,-2.5,2.5,slot,[s*80.5,hy,hz]).rotation.z=-pi/2;
+    ring(cradle,xs+' side bearing trim',12.3,.7,brushed,[s*83,hy,hz],'x');
+    disk(high,xs+' output stub',5.25,5.25,nut,[s*67.925,hy,hz],'x',28);
+    disk(high,xs+' shoulder on crank shaft',7,15.65,nut,[s*78.375,hy,hz],'x',28);
+    disk(high,xs+' arm hub',10.7,6.6,iron,[s*86.5,hy,hz],'x',38);
+    const armWall=at(high,xs+' offset arm',[s*87.4,(hy+ey)/2,(hz+ez)/2]);
+    armWall.rotation.x=Math.atan2(ez-hz,ey-hy);
+    const lever=roundRect(0,0,14.4,upper.radius+12.6,6.4);
+    plate(armWall,'Horn web',lever,5.9,iron,[2.95,0,0],'x',.45);
+    bolt(high,'Horn clamp',[s*90,hy,hz],'x',s,3.2,slot);
+    disk(high,xs+' side arm pin',5.3,3.9,nut,[s*90.2,ey,ez],'x');
+    for(const angle of [0,pi])bolt(high,'Horn retainer',[s*89.95,hy-6.9*Math.sin(angle),hz+6.9*Math.cos(angle)],'x',s,1.4,nut);
+    const [fx,fy,fz]=lower.anchor;
+    disk(swivel,xs+' base link anchor',6.95,32,iron,[fx,fy,fz-20.1],'z');
+    disk(swivel,xs+' base anchor shoulder',5.5,4,brushed,[fx,fy,fz-5.64],'z');
+    const [,ay,az]=upper.anchor,[,pivotY,pivotZ]=spec.pitch;
+    const sideWall=outline([[-50,1290],[-50,1263],[az-10,ay+4],[az-7,ay-10],[-36,1204],[-34,1131],[-29,1121],[-19,1116],[-10,1121],[-6,1129],[-6,1211],[14,1239],[45,1278],[51,1290]]);
+    hole(sideWall,az,ay,3.68);hole(sideWall,pivotZ,pivotY,5.98);
+    plate(plates,xs+' pivot cheek',sideWall,7.6,grey,[s*82.8+3.8,0,0],'x',.46);
+    disk(cradle,xs+' lower hinge',5,15,nut,[s*81.5,pivotY,pivotZ],'x');
+    disk(cradle,xs+' hinge bearing',9,1.25,nickel,[s*78.2,pivotY,pivotZ],'x');
+    bolt(cradle,xs+' lower pivot',[s*87.2,pivotY,pivotZ],'x',s,4.8);
+    disk(plates,xs+' upper link anchor',6,5.1,brushed,[s*89.1,ay,az],'x');
+    disk(plates,xs+' upper anchor axle',2.9,13.4,nut,[s*84.8,ay,az],'x');
+    jointLink(s,xs+' front link',lower,'z',1);
+    jointLink(s,xs+' side link',upper,'x',s);
+    const gus=outline([[s*80,1237],[s*90,1237],[s*143,1282],[s*146,1290],[s*81,1290]]);
+    plate(plates,xs+' diagonal rear gusset',gus,7,grey,[0,0,-49],'z',.6);
+    const sideRail=at(plates,xs+' angled shelf rail',[s*113,1256,0]);
+    sideRail.rotation.z=-s*.764;
+    block(sideRail,'Taper rail',8,88,76,grey,[0,0,3.5]);
+    block(sideRail,'Folded lip',9,86,3,shellEdge,[0,0,41]);
+    for(const z of [-41,39])block(plates,'Top cheek pad',67,4,11,grey,[s*114,1289,z]);
   }
   for(const [x,y] of [[-13,1143],[13,1143],[-3.5,1131],[3.5,1131]])bolt(cradle,'Cradle screw',[x,y,41],'z',1,1.9);
+  disk(swivel,'Roll spindle',5,54.8,nut,spec.roll,'z');
+  for(const s of sides){
+    ann(cradle,s>0?'Front roll bearing':'Rear roll bearing',5.29,8,-.6,.6,brushed,[0,spec.roll[1],26.6*s]).rotation.x=pi/2;
+    bolt(swivel,'Roll retainer',[0,spec.roll[1],27.4*s],'z',s,3.3);
+  }
 
-  function link(parent,name,a,b,axis,sgn) {
-    const g=at(parent,name),v=new T.Vector3(...a),w=new T.Vector3(...b),point=t=>v.clone().lerp(w,t).toArray();
-    span(g,'Threaded shank',a,b,2.6,nickel);
-    for(const [u,t] of [[0,.32],[1,.68]]) {
-      const p=point(u);
-      span(g,'Rod-end sleeve',point(u+(t-u)*.19),point(t),3.85,brushed);
-      span(g,'Lock nut',point(t),point(t+(t-u)*.21),4.2,zinc,6);
-      disk(g,'Rod-end eye',6.9,6.2,zinc,p,axis);
-      disk(g,'Spherical bush',4.5,7.6,nut,p,axis);
-      const q=p.slice();q['xyz'.indexOf(axis)]+=sgn*4.1;
-      bolt(g,'Pivot pin',q,axis,sgn,2.7,nut);
-    }
-    return g;
-  }
-  const ties=part(waist,'Ball links and side plates','Two short turnbuckles run down to the front flange. Side rods meet the tapered rails supporting the shelf.','P10-A018, A022, A024, A032 · IMG_5155');
-  for(const s of sides) {
-    const side=sideName(s);
-    link(ties,side+' front link',[s*58,1133,54],[s*41,1088,54],'z',1);
-    disk(ties,side+' base link anchor',7,30,iron,[s*41,1088,36],'z');
-    const sideWall=outline([[-49,1290],[-47,1263],[-35,1220],[-33,1128],[-25,1118],[-10,1118],[1,1129],[0,1211],[14,1239],[45,1278],[51,1290]]);
-    plate(ties,side+' pivot cheek',sideWall,8,grey,[s*82+4,0,0],'x',.85);
-    disk(ties,side+' lower hinge',10,15,nut,[s*80,1129,-19],'x');
-    bolt(ties,side+' lower pivot',[s*87,1129,-19],'x',s,4.8);
-    const p1=[s*94,1178,16],p2=[s*94,1224,-22];
-    disk(ties,side+' side arm pin',5,17,nut,[s*85,1178,16],'x');
-    disk(ties,side+' upper link anchor',6,7,brushed,[s*88,1224,-22],'x');
-    link(ties,side+' side link',p1,p2,'x',s);
-    const gus=outline([[s*80,1222],[s*90,1222],[s*143,1282],[s*146,1290],[s*81,1290]]);
-    plate(ties,side+' diagonal rear gusset',gus,7,grey,[0,0,-49],'z',.6);
-    const sideRail=at(ties,side+' angled shelf rail',[s*113,1256,0]);
-    sideRail.rotation.z=-s*.764;
-    block(sideRail,'Taper rail',8,88,83,grey);
-    block(sideRail,'Folded lip',9,86,3,shellEdge,[0,0,41]);
-    for(const z of [-41,39])block(ties,'Top cheek pad',67,4,11,grey,[s*114,1289,z]);
-  }
 
   const shelf=part(robot,'Printed chest platform','The 5 mm white shelf supports the fixed drives. Two narrow openings take the drive leads below the shelf. The near-side notch leaves the center of the deck open.',chestPhoto);
   const deck=new T.Shape();
@@ -466,7 +526,7 @@ host.buildExterior = function buildExterior() {
   }
   deck.holes.push(roundRect(0,-26,25,12,5,true));
   plate(shelf,'White platform and wiring apertures',deck,5,pearl,[0,1296,0],'y');
-  const apron=roundRect(0,0,196,56,2);
+  const apron=roundRect(0,0,196,56,7);
   for(const [x,y,r] of [[-33,0,.85],[51,-6,1.6],[65,-6,1.6]])hole(apron,x,y,r);
   plate(shelf,'Rear shelf apron',apron,5,pearl,[0,1262.7,-55.5],'z',.3);
   for(const s of sides){
@@ -854,16 +914,16 @@ host.buildExterior = function buildExterior() {
   rounded(serviceEnd,'Servo lead socket',4.3,7.3,7.4,.6,rubber,origin,0);
   for(const z of [-2.36,0,2.36])block(serviceEnd,'Crimp opening',1.5,.16,1.55,slot,[0,-3.73,z]);
 
-  const electronics=part(robot,'Rear electronics bay','The controller, audio and power modules follow the November workbench views. Visible routing is illustrative.','IMG_5153–5162 · P10-A040');
+  const electronics=part(robot,'Rear electronics bay','The controller, audio and power modules follow the November workbench views. Visible routing is illustrative.','View 5153–5162 · P10-A040');
   // Rear-local coordinates match the photographs. +X is right when looking
   // at the back, and +Z points out of the rear access face.
   electronics.rotation.y=pi;
   const wiring=part(robot,'Cable harness','Loose service loops, ribbon leads and plug housings follow the photos. Cable colors and endpoints do not establish an electrical pinout.',leadsPhoto);
-  const maestro=part(wiring,'Pololu Mini Maestro 18','The small green controller hangs below the white rear apron. The visible pad pattern identifies the board. Channel assignments remain unknown.','IMG_5155 · P10-A028',[1,1203,-67]);
+  const maestro=part(wiring,'Pololu Mini Maestro 18','The small green controller hangs below the white rear apron. The visible pad pattern identifies the board. Channel assignments remain unknown.','View 5155 · P10-A028',[1,1203,-67]);
   maestro.rotation.set(-.15,pi,-.095,'YXZ');
-  const controller=part(electronics,'Kyber control board','A green carrier holds the ESP32 board, plug-in microSD audio module, connectors and two small capacitors.','IMG_5154, IMG_5160 · P10-A040',[-40,823,-6]);
-  const battery=part(electronics,'Kobalt battery adapter','The blue shoe sits empty on the transverse rail. Its open channels and two contacts follow the November photograph.','IMG_5154, IMG_5158',[0,582,27]);
-  const amplifier=part(electronics,'Stereo amplifier','The lower blue board carries a rectangular black heat sink, four inductors, six capacitors, audio jack and volume knob. The chip and output power remain unidentified.','IMG_5153, IMG_5157',[0,481,-7]);
+  const controller=part(electronics,'Kyber control board','A green carrier holds the ESP32 board, plug-in microSD audio module, connectors and two small capacitors.','View 5154, View 5160 · P10-A040',[-40,823,-6]);
+  const battery=part(electronics,'Kobalt battery adapter','The blue shoe sits empty on the transverse rail. Its open channels and two contacts follow the November photograph.','View 5154, View 5158',[0,582,27]);
+  const amplifier=part(electronics,'Stereo amplifier','The lower blue board carries a rectangular black heat sink, four inductors, six capacitors, audio jack and volume knob. The chip and output power remain unidentified.','View 5153, View 5157',[0,481,-7]);
 
   // Printed boards. Exterior markings are rendered on demand in the browser.
   // The board, headers, cooling fins, connector housings and fasteners are solids.
@@ -948,7 +1008,7 @@ host.buildExterior = function buildExterior() {
     block(controller,'Carrier trace',46-n*2,.36,.07,trace,[-9,-4-2*n,.07]);
     block(controller,'Carrier trace',.36,32+n*.8,.07,trace,[12+1.4*n,3,.07]);
   }
-  const esp=part(controller,'ESP32 module','Two rows of pins support the dark daughterboard. The rectangular metal shield, USB connector and antenna end follow the close-up.','IMG_5160 · P10-A040',[-15,12,7.5]);
+  const esp=part(controller,'ESP32 module','Two rows of pins support the dark daughterboard. The rectangular metal shield, USB connector and antenna end follow the close-up.','View 5160 · P10-A040',[-15,12,7.5]);
   board(esp,56,31.5,1.4,chip,'ESP32 development board');
   for(const s of sides) {
     block(esp,'Header insulator',48.2,2.45,6.1,slot,[0,s*13.5,-4.45]);
@@ -970,7 +1030,7 @@ host.buildExterior = function buildExterior() {
   passives(esp,-19,7.6,5,3);
   passives(esp,-19,-8.4,5,3);
   block(esp,'Voltage regulator',8,5,1.2,iron,[-6.7,0,.65]);
-  const player=part(controller,'microSD audio player','The plug-in audio board sits below the ESP32. The edge of a red card is visible in the metal socket.','IMG_5154, IMG_5160',[-31,-18,7]);
+  const player=part(controller,'microSD audio player','The plug-in audio board sits below the ESP32. The edge of a red card is visible in the metal socket.','View 5154, View 5160',[-31,-18,7]);
   block(player,'Player board',23,21,1.4,chip,[0,0,-.7]);
   for(const s of sides)block(player,'Player header strip',21,2.5,5.6,slot,[0,s*8,-4.2]);
   block(player,'Red microSD card',16,11,1.2,cableRed,[-6.5,0,1.1]);
@@ -990,7 +1050,7 @@ host.buildExterior = function buildExterior() {
   for(const x of [7.5,9.5,11.5])block(controller,'Resistor band',.6,2.22,2.12,cableBrown,[x,-18,1.1]);
   print(controller,'Board ID','Kyber',17,3.3,[20,-2,.19]);
 
-  const regulator=part(electronics,'Castle CC BEC Pro','A black finned regulator sits below the Kyber board. A recessed three-pin Link Port faces outward. The output setting is unverified.','IMG_5154, IMG_5161, IMG_5162',[-38,752,-7]);
+  const regulator=part(electronics,'Castle CC BEC Pro','A black finned regulator sits below the Kyber board. A recessed three-pin Link Port faces outward. The output setting is unverified.','View 5154, View 5161, View 5162',[-38,752,-7]);
   rounded(regulator,'Regulator casing',49,34,13,2.6,iron,[0,0,2],.5);
   block(regulator,'Mounting tape',42,31,8.5,rubber,[0,0,-8.75]);
   block(regulator,'Heat sink base',33,31,2.6,anod,[-7,0,9.4]);
@@ -1004,7 +1064,7 @@ host.buildExterior = function buildExterior() {
   for(const y of [-2.54,0,2.54])block(regulator,'Link pin',.55,.55,1.1,brass,[15,y,15.8]);
   print(regulator,'Regulator legend','CC BEC PRO',25,3,[21.5,0,9.04],'#d8c3aa',pi/2);
 
-  const voice=part(electronics,'Voice changer','The narrow effects box has two upper buttons, a volume rocker and a round power button. The model number is unknown.','IMG_5154, IMG_5156',[71,827,-8]);
+  const voice=part(electronics,'Voice changer','The narrow effects box has two upper buttons, a volume rocker and a round power button. The model number is unknown.','View 5154, View 5156',[71,827,-8]);
   rounded(voice,'Voice effects case',38,83,16,2.5,iron,[0,0,-4],.5);
   rounded(voice,'Keypad face',36.8,81.8,1.1,2,nut,[0,0,4.4],.15);
   for(const s of sides) {
@@ -1030,7 +1090,7 @@ host.buildExterior = function buildExterior() {
   // Amplifier, viewed from behind. The visible silkscreen gives V4 only.
   board(amplifier,89,84,1.6,navy,'V4 amplifier board');
   standoffs(amplifier,89,84,13);
-  const sink=part(amplifier,'Amplifier heat sink','A rectangular black heat sink covers the amplifier chip. The photos leave the chip marking hidden.','IMG_5153, IMG_5157',[0,2,0]);
+  const sink=part(amplifier,'Amplifier heat sink','A rectangular black heat sink covers the amplifier chip. The photos leave the chip marking hidden.','View 5153, View 5157',[0,2,0]);
   block(sink,'Thermal pad',39,20,2,chip,[0,0,1]);
   block(sink,'Heat spreader',49,26,2,anod,[0,0,3]);
   for(let i=0;i<8;i++)block(sink,'Horizontal fin',49,.9,10,anod,[0,-12+i*3.4,9]);
@@ -1103,7 +1163,7 @@ host.buildExterior = function buildExterior() {
   plate(battery,'Rounded end stop',endShape,8,blue,[0,27.5,34],'y',.42);
   for(const s of sides)disk(battery,'Strain relief',3.2,3.1,blue,[s*10,10.2,44.1],'z');
 
-  const junctions=part(electronics,'Lever connectors','Two multiway connectors sit near the bottom of the main panel. Smaller orange levers sit beside the Kyber board.','IMG_5154, IMG_5160 · P10-A040');
+  const junctions=part(electronics,'Lever connectors','Two multiway connectors sit near the bottom of the main panel. Smaller orange levers sit beside the Kyber board.','View 5154, View 5160 · P10-A040');
   const caseClear=finish('Translucent nylon appearance',0xbdbdb7,.13,.32);
   function leverBlock(x,y,count,angle=0){
     const g=at(junctions,count+'-position lever block',[x,y,-11.5]);g.rotation.z=angle;
@@ -1124,7 +1184,7 @@ host.buildExterior = function buildExterior() {
   const rear=part(wiring,'Equipment bay wiring','The red and black shoe leads loop around the cross rail. A loose AUX lead descends between the posts. Colors reflect the visible insulation.',leadsPhoto);
   rear.rotation.y=pi;
   const servoLeads=part(wiring,'Shoulder and waist looms','The shoulder leads descend through the white deck. The waist harness gathers behind the short front links and drops past the base.',leadsPhoto);
-  const aux=part(rear,'Speaker and audio leads','The speaker pair has red crimp collars. A free end is visible above the lower audio board in the November close-up.','IMG_5153–5154, IMG_5157, IMG_5159');
+  const aux=part(rear,'Speaker and audio leads','The speaker pair has red crimp collars. A free end is visible above the lower audio board in the November close-up.','View 5153–5154, View 5157, View 5159');
   for(const s of sides) {
     const xs=s*72;
     rounded(servoLeads,sideName(s)+' chest loom plug',10,8,8,.9,chip,[xs,1276,-36],.18);
@@ -1393,10 +1453,10 @@ host.buildExterior = function buildExterior() {
     const tied=['A024','A025','A026','A027','A028'].includes(key);
     // The later workbench views have an extra front extension bundle.
     // In View 5320 the drum lead is visible and the loose extensions are absent.
-    const study=/^chest-\d/.test(key||'')||key==='NeckDrive'||key==='Bracket'||key==='Lean'||key==='Axle'||key==='A020';
+    const study=['Waist','Cradle','SideLink','OtherLink'].includes(key)||/^chest-\d/.test(key||'')||key==='NeckDrive'||key==='Bracket'||key==='Lean'||key==='Axle'||key==='A020';
     dressed.visible=tied;loose.visible=!(tied||study);
-    for(const o of servoLeads.children){
-      if(o.name.includes(' service loop · '))o.visible=!(tied||study);
+    for(const o of [...servoLeads.children,...cargo.children]){
+      if(o.name==='Service connector'||o.name.includes(' service loop · '))o.visible=!(tied||study);
       if(o.name.startsWith('Neck board ribbon · '))o.visible=!(study||tied);
     }
     if(litEye)litEye.material.emissive.setHex(key==='A032'?0x0036ba:0x000000);
@@ -1404,6 +1464,77 @@ host.buildExterior = function buildExterior() {
 
   const linkage=host.buildHeadInterior?.({head,neck,neckBracket,post,lowerDrive,shaft,part,at,shape,block,rounded,roundRect,disk,plate,ann,turned,bolt,hole,outline,print,finish,loom,hose,
     anod,slot,iron,brushed,nickel,nut,zinc,brass,chip,cableRed,cableAmber,cableBrown,cableBlue,cableWhite,cableGreen,orange,emerald,strapMatch});
-  return {head,linkage,strap,matchPose,torso,frame,waist,shelf,neck,sleeve,saddle,leanDrive,leanMount,leanRotor,electronics,wiring,speaker,controller,maestro,amplifier,battery};
+  // Waist transforms are separate from the fixed floor, electronics bay and turntable.
+  const cargo=at(robot,'Waist payload'),leadLoop=[],frames={roll:rollStage,pitch:plates,cargo};
+  const V=v=>new T.Vector3(...xyz(v)),rx=new T.Vector3(1,0,0),rz=new T.Vector3(0,0,1);
+  const about=(o,p,q,b=p)=>{
+    o.quaternion.copy(q);o.position.copy(V(b)).sub(V(p).applyQuaternion(q));
+  };
+  const worldPitch=new T.Matrix4(),raisedPt=new T.Vector3(),pt=new T.Vector3(),homePt=new T.Vector3();
+  const registerLead=(m,low,upper)=>{
+    const pos=m.geometry.attributes.position;
+    const parentWorld=m.matrixWorld.clone();
+    leadLoop.push({m,pos,base:pos.array.slice(),low,upper,parentWorld,toLocal:parentWorld.clone().invert()});
+    m.frustumCulled=false;
+  };
+  function mountWaist(){
+    const fixed=new Set([frame,electronics,wiring,waist,cargo]);
+    for(const o of [...robot.children])if(!fixed.has(o))cargo.add(o);
+    // The Maestro and the dressed upper leads move with the shelf. Cables
+    // crossing a hinge flex between fixed, rolling and pitching attachments.
+    robot.updateMatrixWorld(true);
+    for(const o of [maestro,loose,dressed])cargo.add(o);
+    for(const o of [...servoLeads.children]){
+      if(/ (upper|lower) waist lead/.test(o.name)){
+        registerLead(o,true,true);
+      }else if(!o.name.endsWith('waist extension'))cargo.add(o);
+    }
+    for(const o of rear.children)if(/^(Four-color ribbon|Upper extension|Regulator service loop) · /.test(o.name))registerLead(o,false,true);
+    robot.updateMatrixWorld(true);
+    moveWaist(0,0);
+  }
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  let lastPitch=NaN,lastRoll=NaN;
+  function deform(){
+    for(const rec of leadLoop){
+      const {m,pos,base,low,parentWorld,toLocal}=rec;
+      const count=pos.count,n=m.geometry.parameters.radialSegments+1;
+      for(let i=0;i<count;i++){
+        homePt.fromArray(base,i*3).applyMatrix4(parentWorld);
+        const t=Math.floor(i/n)/(count/n-1),y=homePt.y;
+        // First end is at the housing, the return end at the controller.
+        const f=low?smooth((t-.42)/.38):1;
+        const w=low?smooth((y-1.055)/.072):smooth((y-1.075)/.098);
+        pt.copy(homePt).applyMatrix4(rollStage.matrix);
+        if(f>0)pt.lerp(raisedPt.copy(homePt).applyMatrix4(worldPitch),f);
+        pt.lerp(homePt,1-w).applyMatrix4(toLocal);
+        pos.setXYZ(i,pt.x,pt.y,pt.z);
+      }
+      pos.needsUpdate=true;
+    }
+  }
+  function moveWaist(pitch,roll,observed=null){
+    const r=pi/180,ends=K.waistPose(pitch,roll,observed);
+    about(rollStage,spec.roll,new T.Quaternion().setFromAxisAngle(rz,roll*r));
+    about(plates,spec.pitch,new T.Quaternion().setFromAxisAngle(rx,pitch*r));
+    plates.updateMatrix();rollStage.updateMatrix();
+    worldPitch.multiplyMatrices(rollStage.matrix,plates.matrix);
+    worldPitch.decompose(cargo.position,cargo.quaternion,cargo.scale);
+    for(const [id,e] of Object.entries(ends)){
+      const a=K.stages[id];
+      about(cranks[id],a.shaft,new T.Quaternion().setFromAxisAngle(new T.Vector3(...a.axis),e.angle));
+      const old=V(a.anchor).sub(V(a.pin)).normalize(),now=V(e.eye).sub(V(e.tip)).normalize();
+      about(links[id],a.pin,new T.Quaternion().setFromUnitVectors(old,now),e.tip);
+    }
+    if(Math.abs(pitch-lastPitch)+Math.abs(roll-lastRoll)>1e-5||!Number.isFinite(lastPitch)){
+      deform();lastPitch=pitch;lastRoll=roll;
+    }
+    waistModel.state={pitch,roll,ends};
+    return ends;
+  }
+  const waistModel={mount:mountWaist,move:moveWaist,frames,spec,links,cranks,swivel,cradle,ties,plates,leadLoop,
+    stages:K.stages,roots:[rollStage,cargo,plates,cradle,ties,...Object.values(cranks),...Object.values(links)]};
+
+  return {waistModel,head,linkage,strap,matchPose,torso,frame,waist,shelf,neck,sleeve,saddle,leanDrive,leanMount,leanRotor,electronics,wiring,speaker,controller,maestro,amplifier,battery};
 };
 })(window);

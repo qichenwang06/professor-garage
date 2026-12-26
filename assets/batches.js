@@ -11,7 +11,7 @@ window.buildBatches=function buildBatches({T,robot,arms,exterior}){
  }
  for(const o of exterior.strap.children)if(['Back clasp and medal','Early shoulder loop'].includes(o.name))roots.add(o);
  for(const name of ['Front service leads','Tied service leads']){
-    const g=exterior.wiring.getObjectByName(name);if(g)roots.add(g);
+    const g=robot.getObjectByName(name);if(g)roots.add(g);
  }
  for(const a of Object.values(arms)){
    for(const root of [a.shoulder,a.d.gearA,a.d.gearB,a.d.bankA,a.d.bankB,a.carrier,a.output,
@@ -24,6 +24,7 @@ window.buildBatches=function buildBatches({T,robot,arms,exterior}){
    for(const motor of [a.a,a.b,a.c,a.elbowServo,a.foreServo,a.wristServo])if(motor?.shaft)roots.add(motor.shaft);
    for(const o of [a.lowWheel.wheel,a.highWheel.wheel,a.backplate])single.add(o);
  }
+ for(const root of exterior.waistModel?.roots||[])roots.add(root);
  const packets=new Map(),batches=[];
  robot.updateMatrixWorld(true);
  robot.traverseVisible(m=>{

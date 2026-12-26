@@ -201,6 +201,9 @@ const ProfessorRig = (() => {
     let pitchError=0;
     function set(travel){
       const points=Array.from({length:count},(_,i)=>chainPoint(i*pitch+travel));
+      setPoints(points);
+    }
+    function setPoints(points){
       pitchError=0;
       for(let i=0;i<count;i++){
         const a=points[i],b=points[(i+1)%count],center=a.clone().add(b).multiplyScalar(.5);
@@ -213,7 +216,7 @@ const ProfessorRig = (() => {
       }
       for(const m of [rollers,pins,plates])m.instanceMatrix.needsUpdate=true;
     }
-    return {mount,set,rollers,pins,plates,get pitchError(){return pitchError;}};
+    return {mount,set,setPoints,rollers,pins,plates,get pitchError(){return pitchError;}};
   }
   const axleX=233,stageX=hardware.plateX*1000,chainX=hardware.sprocketX*1000;
   const backX=stageX-2.3-pinionDepth-2,caseX=chainX-7.5;
@@ -717,6 +720,34 @@ const ProfessorRig = (() => {
     arm.state={platform,twist,input1,input2,topAngle,lowAngle,cradleHome,rollHome,pinA,pinB,e};
     return true;
   }
+  // Observations from a single solver tick. Do not copy them into arm.q,
+  // which describes the requested pose and is checked on every operator edit.
+  function measured(arm,obs,worldToShelf){
+    const key=arm.name+'_',q=obs.angles_deg,angle=k=>q[key+k]*rad,
+          input1=angle('B'),input2=angle('C'),topAngle=angle('lift'),lowAngle=angle('input');
+    arm.a.shaft.rotation.z=lowAngle*arm.sign;
+    arm.b.shaft.rotation.z=-input1;arm.c.shaft.rotation.z=-input2;
+    arm.shoulder.rotation.x=topAngle;
+    arm.lowWheel.spin(lowAngle);arm.harness(topAngle);
+    const pts=obs.chain[arm.name].map(p=>{
+      const a=new T.Vector3(...p).applyMatrix4(worldToShelf);a.x=0;return a;
+    });
+    arm.chain.setPoints(pts);
+    const d=arm.d,h=Math.PI/2,r=-arm.sign*h;
+    d.gearA.rotation.x=r-2*h+input1;d.gearB.rotation.x=r+2*h+input2;
+    d.bankA.rotation.z=h-r/2+angle('bankA');d.bankB.rotation.z=h+r/2+angle('bankB');
+    d.carrier.rotation.z=h+angle('fork');d.output.rotation.x=r+angle('rotate');
+    const horn=baseHorn+angle('horn'),rocker=angle('elbow');
+    const start=turn(A,P,axH,horn),end=turn(B,Q,axE,rocker);
+    arm.horn.quaternion.setFromAxisAngle(axH,horn);
+    arm.elbowServo.shaft.rotation.z=-horn;arm.elbow.rotation.z=rocker;
+    arm.link.setEndpoints(start,end);
+    arm.link.group.quaternion.setFromUnitVectors(unit(B.clone().sub(a0)),unit(end.clone().sub(start))).multiply(arm.linkHome);
+    arm.forearm.rotation.x=angle('forearm');arm.inputGear.rotation.x=angle('driver');
+    arm.foreServo.shaft.rotation.z=-angle('driver');
+    arm.wrist.rotation.z=arm.wristServo.shaft.rotation.z=angle('wrist');
+    arm.measured={B:q[key+'B'],C:q[key+'C'],vb:obs.motors[key+'B'].velocity_deg_s,vc:obs.motors[key+'C'].velocity_deg_s,stopped:obs.stops[arm.name]};
+  }
   function diagnostics(name){
     const arm=arms[name];apply(arm);scene.updateMatrixWorld(true);
     const s=arm.state,deg=a=>a/rad,d=arm.d;
@@ -729,7 +760,7 @@ const ProfessorRig = (() => {
       pinionADeg:deg(d.gearA.rotation.x-(s.rollHome-2*s.cradleHome)),pinionBDeg:deg(d.gearB.rotation.x-(s.rollHome+2*s.cradleHome)),
       upperArmTwistDeg:deg(d.output.rotation.x-s.rollHome),elbowBendDeg:-deg(s.e.angle),elbowHornDeg:deg(s.e.hornAngle-baseHorn),
       shelfCaseWorld:world(arm.a.body),pinion1CaseWorld:world(arm.b.body),pinion2CaseWorld:world(arm.c.body),elbowHingeWorld:world(arm.elbow),wristWorld:world(arm.wrist),
-      shelfCaseFixed:arm.a.body.parent===robot,shoulderCaseOnPlate:[arm.b,arm.c].every(m=>m.body.parent===arm.shoulder),
+      shelfCaseFixed:arm.a.body.parent===robot||arm.a.body.parent.name==='Waist payload',shoulderCaseOnPlate:[arm.b,arm.c].every(m=>m.body.parent===arm.shoulder),
       upperSprocketOnPlate:arm.highWheel.group.parent===arm.shoulder,
       chainLinks:count,chainPitchM:pitch,chainMaximumPitchErrorM:arm.chain.pitchError,chainCentreDistanceM:distance,chainClosureErrorM:Math.abs(beltLength(distance)-total),
       chainTravelErrorM:Math.abs(s.lowAngle*r[0]-s.topAngle*r[1]),
@@ -739,7 +770,7 @@ const ProfessorRig = (() => {
       pushrodJointErrorM:Math.max(from.distanceTo(crankTip),to.distanceTo(rockerTip)),forearmGearResidual:Math.abs(arm.forearm.rotation.x+arm.inputGear.rotation.x)
     };
   }
-  return {armBuild,apply,diagnostics,shaftAngle,setShaft,pairBounds,withinPair,pairedStep,nextPair,solveElbow,dimensions:Object.freeze({axleX,stageX,chainX,offset,topY,lowY,lowZ,pitch,count,distance,lean,phaseTop,phaseLow})};
+  return {armBuild,apply,measured,diagnostics,shaftAngle,setShaft,pairBounds,withinPair,pairedStep,nextPair,solveElbow,dimensions:Object.freeze({axleX,stageX,chainX,offset,topY,lowY,lowZ,pitch,count,distance,lean,phaseTop,phaseLow})};
 })();
 window.ProfessorRig=ProfessorRig;
 function makeArm(name,sign){ProfessorRig.armBuild(name,sign);}

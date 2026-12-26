@@ -42,8 +42,10 @@ function createMovement({arms,redraw,choose,sideChanged,notify,clearance}) {
       if(row.hidden)continue;
       if(step)moving=step.kind;
       for(const code of ['B','C']){
-        const out=el(s+'-'+code),dir=step?.[code]||0;
-        const text=signed(shaftAngle(a,code)),glyph=dir>0?'↻':dir<0?'↺':'';
+        const out=el(s+'-'+code),v=a.measured?.[code==='B'?'vb':'vc'];
+        const dir=v==null?(step?.[code]||0):Math.abs(v)<.6?0:Math.sign(v);
+        if(a.measured&&dir)moving=a.measured.vb*a.measured.vc>0?'R':'Y';
+        const text=signed(a.measured?.[code]??shaftAngle(a,code)),glyph=dir>0?'↻':dir<0?'↺':'';
         if(out.textContent!==text)out.textContent=text;
         out.dataset.spin=glyph;
         const desc=dir>0?'clockwise':dir<0?'counterclockwise':'stopped';
@@ -52,7 +54,7 @@ function createMovement({arms,redraw,choose,sideChanged,notify,clearance}) {
     }
     meter.dataset.selection=side;
     const key=moving||current?.key;
-    const state=limited?'Pair limited':key==='R'?'Together':key==='Y'?'Opposite':'Linked';
+    const state=list.some(s=>arms[s].measured?.stopped)?'Stopped':limited?'Pair limited':key==='R'?'Together':key==='Y'?'Opposite':'Linked';
     if(el('pairState').textContent!==state)el('pairState').textContent=state;
     meter.classList.toggle('limited',limited);
   }
@@ -248,7 +250,7 @@ function createMovement({arms,redraw,choose,sideChanged,notify,clearance}) {
   el('zero').onclick=reset;
   el('speed').onchange=()=>{rate=Number(el('speed').value)};
   switchSide(side);
-  return {start,reset,advance,sync,presented,stop,pause,sample,setDrive,defs,steps,
+  return {start,reset,advance,readPair,sync,presented,stop,pause,sample,setDrive,defs,steps,
     get side(){return side},get state(){return current},get settling(){return pending.size>0},setSide(s){stop();switchSide(s,true)}};
 }
 
@@ -283,7 +285,7 @@ function createPairGauges({stage,arms,camera,manager,director}){
     for(let i=0;i<2;i++){
       const {arc,sector,dot,value}=marks[i];
       const gear=i?d.gearB:d.gearA;
-      const theta=ProfessorRig.shaftAngle(arm,i?'C':'B');
+      const theta=arm.measured?.[i?'C':'B']??ProfessorRig.shaftAngle(arm,i?'C':'B');
       // +X of the gear points into the torso. Local -Z * side is
       // straight up at Home. Use the actual pose for the moving index.
       function point(a,r=.016){

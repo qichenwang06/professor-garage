@@ -112,6 +112,7 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  function frame(){
    const item=byId.get(state.id);
    if(!item){director.choose('Front');return}
+   if(item.area==='Waist')show('waist',false);
    if(item.area==='Head & neck'){show('head',false);if(item.id==='neck-lean')mode('drives')}
    if(item.area.endsWith('arm')){
      show('arm',false);manager.setSide(item.id.split('-')[0]);
@@ -138,6 +139,7 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
      const id=owners.get(hit.object);
      trace(true,id===state.id?'':id);
      const d=byId.get(id);
+     if(d.area==='Waist')show('waist',false);
      if(d.area==='Head & neck')show('head',false);
      if(d.area.endsWith('arm')){show('arm',false);manager.setSide(id.split('-')[0])}
    }
@@ -248,18 +250,22 @@ host.headTools=function({T,renderer,canvas,camera,exterior,manager,redraw,direct
  }
  function show(page,reframe=true){
    const isHead=page==='head';
-   state.page=page;pressed('tabArm',!isHead);pressed('tabHead',isHead);
-   $('armPane').hidden=isHead;$('headPane').hidden=!isHead;
+   const isWaist=page==='waist';
+   state.page=page;pressed('tabArm',page==='arm');pressed('tabHead',isHead);pressed('tabWaist',isWaist);
+   $('armPane').hidden=page!=='arm';$('headPane').hidden=!isHead;$('waistPane').hidden=!isWaist;
+   document.body.classList.toggle('waistControls',isWaist);
+   if(reframe&&isWaist){manager.stop();director.choose('Waist')}
    document.body.classList.toggle('headControls',isHead);
    if(!isHead)halt();
    if(reframe&&isHead){
      manager.stop();
      if(!['Linkage','Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(director.current))director.choose('Face');
    }
-   if(reframe&&!isHead&&['Linkage','Face','Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(director.current))director.choose('Front');
+   if(reframe&&page==='arm'&&['Waist','SideLink','OtherLink','Cradle','Linkage','Face','Ear','Neck','NeckDrive','Bracket','Axle','Lean'].includes(director.current))director.choose('Front');
    $('panel').scrollTop=0;
    director.resize();sync();
  }
+ $('tabWaist').onclick=()=>show('waist');
  $('tabHead').onclick=()=>show('head');$('tabArm').onclick=()=>show('arm');
  $('poseMode').onclick=()=>mode('pose');$('servoMode').onclick=()=>mode('drives');
  $('seeEar').onclick=()=>director.choose('Ear');

@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#172322">
-<meta name="description" content="Explore the Professor in a 3D workshop. Run a joint demonstration, inspect the neck linkage and compare 48 matched views of the TSJ robot.">
+<meta name="description" content="Drive the four waist servos in the Professor’s 3D Garage. Compare free and holding partners, inspect the ball links and watch torque pass through the teeth.">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>The Professor · TSJ Workshop</title>
-<link rel="stylesheet" href="assets/workshop.css?v=7.0">
-<link rel="stylesheet" href="assets/match.css?v=6.0">
+<link rel="stylesheet" href="assets/workshop.css?v=9.835146367357">
+<link rel="stylesheet" href="assets/match.css?v=9.938998519821">
 <link rel="icon" href="assets/mark.svg">
 <link rel="canonical" href="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:title" content="The Professor · TSJ Workshop">
-<meta property="og:description" content="Look inside the chest in 3D. Move the head and arms, replay the neck mechanism and trace all 20 actuators.">
+<meta property="og:description" content="Drive the four waist servos in the Professor’s 3D Garage. Compare free and holding partners, inspect the ball links and watch torque pass through the teeth.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://qichenwang06.github.io/professor-garage/">
 <meta property="og:image" content="https://qichenwang06.github.io/professor-garage/previews/Workshop.jpg">
 <meta property="og:image:alt" content="The gold and teal robot in a 3D model of the workshop">
-<script src="assets/boot.js"></script>
-<link rel="stylesheet" href="assets/head-tools.css?v=8.0">
+<script src="assets/boot.js?v=9.585975027231"></script>
+<link rel="stylesheet" href="assets/head-tools.css?v=9.715761284598">
+<link rel="stylesheet" href="assets/dynamics/waist.css?v=9.438239148344">
 </head>
 <body>
 <main id="stage" aria-label="Three-dimensional garage and Professor robot">
@@ -55,7 +56,7 @@
     <p id="traceText" aria-live="polite"></p>
   </section>
   <aside id="panel" class="glass" aria-label="Drive controls">
-    <div class="panelHeading"><div class="driveTabs" role="group" aria-label="Control group"><button id="tabArm" aria-pressed="true">Arms</button><button id="tabHead" aria-pressed="false">Head</button></div><button id="collapse" aria-label="Collapse drive controls" title="Collapse drives"><i data-icon="close"></i></button></div>
+    <div class="panelHeading"><div class="driveTabs" role="group" aria-label="Control group"><button id="tabArm" aria-pressed="true">Arms</button><button id="tabHead" aria-pressed="false">Head</button><button id="tabWaist" aria-pressed="false">Waist</button></div><button id="collapse" aria-label="Collapse drive controls" title="Collapse drives"><i data-icon="close"></i></button></div>
     <div id="armPane">
     <div id="sides" role="group" aria-label="Robot side"><button data-side="left" aria-pressed="true">Left</button><button data-side="both" aria-pressed="false">Both</button><button data-side="right" aria-pressed="false">Right</button></div>
     <div id="drives"></div>
@@ -92,6 +93,58 @@
       </label>
       <div id="headStatus" role="status">Estimated angles · Lean servo inside the green tube.</div>
     </div>
+    <div id="waistPane" hidden>
+      <div class="wSwitch" role="group" aria-label="Waist control">
+        <button id="coordinated" aria-pressed="true">Coordinated</button><button id="individual" aria-pressed="false">Test one</button>
+      </div>
+      <div id="leanSliders">
+        <div class="wRange">
+          <div><label for="wPitch">Pitch</label><output id="askPitch" for="wPitch">0°</output></div>
+          <input type="range" id="wPitch" min="-7" max="7" step="0.1" value="0">
+          <div class="wEnds"><span>Back</span><span>Forward</span></div>
+        </div>
+        <div class="wRange">
+          <div><label for="wRoll">Roll</label><output id="askRoll" for="wRoll">0°</output></div>
+          <input type="range" id="wRoll" min="-5" max="5" step="0.1" value="0">
+          <div class="wEnds"><span>Left</span><span>Right</span></div>
+        </div>
+      </div>
+      <div id="testControls" hidden>
+        <label class="wSelect" for="wMotor">Drive
+          <select id="wMotor">
+            <option value="18">18 · Upper left</option><option value="20">20 · Upper right</option>
+            <option value="17">17 · Lower left</option><option value="19">19 · Lower right</option>
+          </select>
+        </label>
+        <div class="wRange">
+          <div><label for="wAngle">Shaft target</label><output id="askAngle" for="wAngle">0°</output></div>
+          <input type="range" id="wAngle" min="-34" max="34" step="0.1" value="0">
+        </div>
+        <div class="wPartner">
+          <span id="partnerLabel">Mate 20</span>
+          <div class="wSwitch" role="group" aria-labelledby="partnerLabel">
+            <button id="wFree" aria-pressed="true" title="Motor torque is zero. The rod can back-drive this shaft.">Unpowered</button>
+            <button id="wHold" aria-pressed="false" title="Hold the last target up to the estimated torque limit.">Holding</button>
+          </div>
+        </div>
+      </div>
+      <div class="wMeters">
+        <div class="wRead"><span>Actual</span><span>Pitch <b id="actualPitch">—</b></span><span>Roll <b id="actualRoll">—</b></span></div>
+        <table aria-label="Live shaft targets, measured angles and motor torque">
+          <thead><tr><th>Drive</th><th>Target</th><th>Actual</th><th>N·m</th></tr></thead>
+          <tbody id="wMeters"></tbody>
+        </table>
+      </div>
+      <label class="wSelect" for="wLoad">Load
+        <select id="wLoad"><option value="none">No added load</option><option value="spring">Spring resistance</option><option value="pitch">Block pitch</option><option value="roll">Block roll</option></select>
+      </label>
+      <div class="headViews wViews" role="group" aria-label="Waist cameras">
+        <button data-wview="LeanBody">Body</button><button data-wview="Cradle">Front</button><button data-wview="SideLink">Left link</button><button data-wview="OtherLink">Right link</button>
+      </div>
+      <div id="wMessage" role="status">Starting physics…</div>
+      <div class="wTools"><button id="wPause" aria-pressed="false" title="Pause all physics" disabled>Pause</button><button id="wStep" title="Advance 50 ms with the current command" hidden>+50 ms</button><button id="wCenter" title="Release loads and return both waist axes to zero">Center waist</button></div>
+    </div>
+    <div id="solverLine"><button id="solverState" title="Open the live waist controls">Starting physics</button><span id="solverReadout">MuJoCo</span></div>
     <div class="footer"><button id="zero" title="Reset all drives without moving the camera"><i data-icon="reset"></i>Reset pose</button><button id="info" title="Sources and controls"><i data-icon="info"></i>Guide</button></div>
   </aside>
   <section id="transport" class="glass" aria-label="Playback">
@@ -180,29 +233,33 @@
  <p class="eyebrow">TSJ &ensp;/&ensp; FIELD NOTES</p>
  <h2>Explore the Professor</h2>
  <p>Drag to orbit, scroll or pinch to zoom, and right-drag to pan. Click a component for its function and source. Left and right follow the robot’s viewpoint.</p>
+ <p><strong>Waist</strong> sets forward pitch and side roll. The upper arms on servos 18 and 20 drive the side links. The lower discs on 17 and 19 work against the base. Gold readings show your targets. Teal shows the simulated response. Choose a drive number to trace its linkage.</p>
+ <p><strong>Test one</strong> commands a single waist shaft. Its mate can hold the last target or turn freely with zero motor torque. Select a load to resist or block either lean. Choose <strong>Center waist</strong> to release the load. The displayed rate is simulated time per real second.</p>
+ <p><a href="docs/drive-test.html" target="_blank" rel="noopener">Run matched waist trials and inspect the results ↗</a></p>
  <p><strong>Rotate arm</strong> turns both shoulder pinions the same way. <strong>Raise / lower</strong> turns them in opposite directions. To protect the fork, both move the same amount and stop together. Press either play button for a close-up.</p>
  <p>Pinion angles are measured from Home, looking at the outside of the shoulder. Positive is clockwise. Arrows show the current direction. A reading can cross zero while both motors keep turning. The separate chest chain swings the whole plate.</p>
  <p>Choose <strong>Head</strong> and play a nod. <strong>Open ear</strong> removes a cover. Use <strong>Ear covers</strong> to switch sides. <strong>Neck</strong> looks up from behind. <strong>Linkage</strong> exposes both rods. Use <strong>Drive</strong> or <strong>Axle</strong> and press <strong>Replay</strong> to follow the timing of the collar turn or hand lean. Use <strong>Lean</strong> to see the servo inside the green neck tube. <strong>Neck lean</strong> moves the sleeve and head together. The lower servo turns the head separately. Both leave the shoulder axle on its own supports. The hidden lean coupling and the ±8° preview range are estimates. Switch between <strong>Head pose</strong> and <strong>Individual servos</strong> at any time. The two rods stay attached to the shared hub. A and B identify physical positions. Controller channels are unknown.</p>
  <p><strong>Actuators</strong> reveals 20 modeled positions. Pick a motor in the model or list. Gold marks the motor, turquoise marks the drive path, and pale blue marks parts carried along. The four waist routes and the concealed part of the lower neck transmission are inferred.</p>
- <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist stays fixed. The jaw and eyes move with the head.</p>
+ <p>Positions follow workshop footage and the November scan. Tooth counts come from the JesseM reference assembly. The lesson uses simulated angles and limits. The waist dimensions, mass distribution, friction and torque limits are estimates. The Garage runs entirely in this browser and has no motor connection. The jaw and eyes move with the head.</p>
  <p>Choose <strong>Photo match</strong> to compare the workshop photos and video frames. The <strong>Chest drive</strong> group includes both sides of the axle and the previous model at the original screenshot angle. Select a photo or video frame under <strong>Head and neck</strong>. Drag the Wipe divider or choose Overlay. The earlier render appears first. You can choose a matching JPEG or PNG in this tab.</p>
  <div class="shortcuts"><kbd>A</kbd> Actuators <kbd>P</kbd> Photo match <kbd>Space</kbd> Pause <kbd>C</kbd> Cutaway <kbd>L</kbd> Lighting <kbd>R</kbd> Home <kbd>H</kbd> Hide controls</div>
  <a href="docs/field-notes.html" target="_blank" rel="noopener">Illustrated guide and measurements ↗</a>
 </dialog>
-<script src="assets/three.min.js"></script><script src="assets/OrbitControls.js"></script>
-<script src="assets/parts.js?v=6.0"></script>
-<script src="assets/professor-head-data.js?v=7.0"></script><script src="assets/professor-head.js?v=6.0"></script>
-<script src="assets/professor-torso.js"></script>
-<script src="assets/professor-cad-data.js"></script><script src="assets/professor-cad.js"></script>
-<script src="assets/professor-rig.js?v=8.0"></script><script src="assets/gesture.js?v=8.0"></script>
-<script src="assets/actuators.js?v=8.0"></script>
-<script src="assets/head-motion.js?v=7.0"></script><script src="assets/head-interior.js?v=7.0"></script>
-<script src="assets/lean-bearing.js?v=8.0"></script>
-<script src="assets/exterior.js?v=8.0"></script><script src="assets/garage.js"></script>
-<script src="assets/lighting.js?v=6.0"></script>
-<script src="assets/clearance.js?v=8.0"></script><script src="assets/inspect.js?v=8.0"></script>
-<script src="assets/icons.js?v=6.0"></script><script src="assets/director.js?v=8.0"></script>
-<script src="assets/batches.js?v=6.0"></script><script src="assets/movement.js?v=8.0"></script><script src="assets/photo-index.js"></script><script src="assets/service-views.js?v=6.0"></script><script src="assets/chest-views.js?v=7.0"></script><script src="assets/match.js?v=8.0"></script>
-<script src="assets/head-tools.js?v=8.0"></script>
-<script src="assets/workshop.js?v=8.0"></script>
+<script src="assets/three.min.js?v=9.629023690440"></script><script src="assets/OrbitControls.js?v=9.11732180593"></script>
+<script src="assets/dynamics/model.js?v=9.354998485301"></script><script src="assets/dynamics/kinematics.js?v=9.52006413133"></script>
+<script src="assets/parts.js?v=9.118314609081"></script>
+<script src="assets/professor-head-data.js?v=9.777717811461"></script><script src="assets/professor-head.js?v=9.672626331365"></script>
+<script src="assets/professor-torso.js?v=9.983313884749"></script>
+<script src="assets/professor-cad-data.js?v=9.8399299167"></script><script src="assets/professor-cad.js?v=9.150206908189"></script>
+<script src="assets/professor-rig.js?v=9.763014906692"></script><script src="assets/gesture.js?v=9.762054257698"></script>
+<script src="assets/actuators.js?v=9.535926011828"></script>
+<script src="assets/head-motion.js?v=9.209758266652"></script><script src="assets/head-interior.js?v=9.211109503688"></script>
+<script src="assets/lean-bearing.js?v=9.770851952114"></script><script src="assets/exterior.js?v=9.360083371481"></script><script src="assets/garage.js?v=9.134521971169"></script>
+<script src="assets/lighting.js?v=9.788077087192"></script>
+<script src="assets/clearance.js?v=9.950168748856"></script><script src="assets/inspect.js?v=9.392400172427"></script>
+<script src="assets/icons.js?v=9.353731820211"></script><script src="assets/director.js?v=9.37686394834"></script>
+<script src="assets/batches.js?v=9.584416241178"></script><script src="assets/movement.js?v=9.472869615701"></script><script src="assets/photo-index.js?v=9.523038611167"></script><script src="assets/service-views.js?v=9.276000605645"></script><script src="assets/chest-views.js?v=9.394782896518"></script><script src="assets/match.js?v=9.422533284918"></script>
+<script src="assets/head-tools.js?v=9.187821656037"></script>
+<script src="assets/dynamics/control.js?v=9.361503383488"></script><script src="assets/dynamics/worker.js?v=9.200466788042"></script><script src="assets/dynamics/live.js?v=9.599572433673"></script>
+<script src="assets/workshop.js?v=9.193859903335"></script>
 </body></html>

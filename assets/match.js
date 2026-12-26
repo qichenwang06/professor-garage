@@ -279,6 +279,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
  const chestStart={Lean:'5331',NeckDrive:'chest-0288',Bracket:'chest-1375',Axle:'chest-1620'};
  function enter(code=chestStart[view()]?chestStart[view()]:service.length&&['Ear','Neck','Linkage'].includes(view())?(view()==='Neck'?'5316':'5318'):lastPhoto){
     if(active){setView(code);return}
+    window.simulation?.physics?.survey(true);
     closeAfter=document.activeElement;
     restoreHash=location.hash.startsWith('#match/')?'':location.hash;
     restore={covers:exterior.head.children.filter(o=>o.userData.cover).map(o=>[o,o.visible]),mobile:mobile.matches,cut:getCut(),qs:Object.values(arms).map(a=>a.q.slice()),enabled:controls.enabled};
@@ -298,6 +299,7 @@ window.createPhotoMatch = function({T,renderer,scene,canvas,stage,arms,exterior,
     mode='pair';guide=false;setMode('pair');setView(code);$('pClose').focus({preventScroll:true})
  }
  function leave(){
+    window.simulation?.physics?.survey(false);
     if(!active)return;
     for(const [g,[p,q]] of prior){g.position.copy(p);g.quaternion.copy(q)}
     for(const [o,on] of restore.covers)o.visible=on;

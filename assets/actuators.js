@@ -64,7 +64,7 @@ host.mapProfessorDrives=function(exterior){
       collect([a.foreServo.shaft,a.inputGear,a.forearm],[a.wrist,a.wristServo.body]),[a.wrist,a.wristServo.body],'Forearm');
    motor('W','Wrist','Both output flanges move together in the model. The physical coupling and driven side are unverified.',a.wristServo,[a.wristServo.shaft,a.wrist],[],'Wrist','Estimated');
  }
- const waist=exterior.waist;
+ const waist=exterior.waist,wm=exterior.waistModel;
  for(const side of ['Left','Right']){
    const same=m=>Math.sign(m.getWorldPosition(new T.Vector3()).x)===(side==='Left'?1:-1);
    const find=(names,repeated)=>{
@@ -74,14 +74,14 @@ host.mapProfessorDrives=function(exterior){
    };
    const prefix='waist-'+side.toLowerCase();
    add(prefix+'-front',side+' front','Waist',
-     'The lower case faces the round horn and short link to the base. The route is inferred. The waist stays fixed.',
+     'The round horn pushes a silver rod against a fixed base stud. Its partner supports the other side as the entire cradle rolls.',
      find(['rear waist cap','lower red case','forward casing','cable relief','cable gland'],'Rear case screw'),
-     find(['output collar','output cap','machined lip','eccentric boss','front link','base link anchor'],'Circular horn screw'),
-     [],'Waist','Fixed');
+     [wm.cranks[side==='Left'?17:19],wm.links[side==='Left'?17:19],...find(['base link anchor','base anchor shoulder','front link · anchor stud'])],
+     [wm.frames.cargo,wm.frames.roll],'Cradle','Roll');
    add(prefix+'-side',side+' side','Waist',
-     'The upper housing faces a side pivot and link to the shelf rail. The route is inferred. The waist stays fixed.',
-     find(['upper waist housing']),find(['side pivot boss','side arm pin','side link','upper link anchor','pivot cheek','lower hinge','angled shelf rail']),
-     [],'Waist','Fixed');
+     'The upper shaft swings an offset crank. Its silver rod pivots the side plates and pitches the chest around the lower hinge.',
+     find(['upper waist housing']),[wm.cranks[side==='Left'?18:20],wm.links[side==='Left'?18:20],wm.plates,...find(['lower hinge'])],
+     [wm.frames.cargo],side==='Left'?'SideLink':'OtherLink','Pitch');
  }
  return {list,byId,owners};
 };

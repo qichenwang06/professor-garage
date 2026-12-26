@@ -1,0 +1,89 @@
+/* Live readouts use the same dark glass and warm target colour as the arm drives. */
+#waistPane{font-size:13px;margin-top:13px;line-height:1.35}
+.wSwitch,.wTools,.wRange>div,.wRead,.wSelect,.wPartner,#solverLine{display:flex;align-items:center;justify-content:space-between}
+.wSwitch{gap:2px;padding:3px;background:#060d0d77;border-radius:10px}
+.wSwitch button{flex:1;padding:9px 8px;color:#cbd8d6;font-size:12px}
+.wSwitch button[aria-pressed=true]{background:var(--gold);color:#1b2a27;font-weight:650}
+.wRange{margin-top:14px}
+.wRange label{font-size:14px;font-weight:600}
+.wRange output{color:var(--gold);font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.wRange input{cursor:ew-resize;margin-top:3px}
+.wRange .wEnds{font-size:11px;color:#b5c6c3;margin-top:-1px}
+.wSelect,.wPartner{gap:8px;margin:12px 0;font-size:12px;color:#d5e5e2}
+.wSelect select{width:72%;padding:6px 7px;min-height:31px;font-size:12px;font-weight:580;color:#ffe1a3;background:#162827;border:1px solid #91aba54d;border-radius:8px;appearance:auto}
+.wPartner .wSwitch{width:73%}
+.wPartner button{font-size:11px;padding:8px 4px}
+.wMeters{margin:13px 0 10px;padding:0 7px 6px;border:1px solid #cadbd321;border-radius:10px;background:#0d171780}
+.wRead{font-size:11px;color:#d0dad7;gap:3px;border-bottom:1px solid var(--line);padding:9px 1px}
+.wRead b{color:var(--aqua);font-size:14px;margin-left:2px;font-weight:600}
+.wMeters table{width:100%;border-collapse:collapse;text-align:right;table-layout:fixed;font-size:11.5px}
+.wMeters th,.wMeters td{padding:3px 1px;font-weight:480;white-space:nowrap}
+.wMeters th{color:#aabfbc;padding-top:6px;font-size:11px}
+.wMeters :is(td,th):first-child{text-align:left;width:28%}
+.wMeters :is(td,th):last-child{width:21%}
+.wMeters td:nth-child(3){color:var(--aqua)}
+.wMeters tr.limit td:last-child,.wMeters tr.selected button{color:var(--gold)}
+.wMeters td button{font-size:11px;cursor:pointer;gap:3px;font-weight:600;justify-content:start}
+.wMeters td button small{font-size:10px;color:#b4c8c4}
+.wMeters td button:hover{text-decoration:underline}
+.wViews button{font-size:11.5px;padding:9px 3px}
+#wMessage{font-size:12px;color:#c8dad6;line-height:1.4;margin:10px 0 5px;min-height:1.4em}
+#wMessage.warning{color:var(--gold)}
+.wTools{gap:5px;margin-bottom:7px}
+.wTools button{color:var(--aqua);padding:6px 3px;font-size:12px}
+.wTools #wCenter{margin-left:auto}
+#solverLine{border-top:1px solid var(--line);padding:11px 0;font-size:11px;color:#bfd2cf;gap:6px}
+#solverLine button{font-size:11px;gap:6px;font-weight:600}
+#solverLine button:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--aqua);box-shadow:0 0 6px #69e3d37a}
+#solverLine.warning button:before{background:var(--gold)}
+#solverLine.warning{color:var(--gold)}
+#solverReadout{white-space:nowrap}
+body.waistControls #panel{width:max(280px,var(--rack))}
+@media(max-height:810px),(max-width:1050px){
+  #waistPane,.wRange{margin-top:9px}.wMeters,.wSelect,.wPartner{margin:9px 0}
+  .wMeters td{padding-block:2px}.wRead{padding-block:7px}
+  #solverLine{padding-block:8px}#wMessage{font-size:11.5px;margin-top:7px}
+  .wTools{margin-bottom:4px}
+}
+@media(max-width:600px) and (min-height:601px){
+  body.waistControls #panel{top:auto;bottom:78px;width:calc(100% - 28px);padding:10px 14px 8px;max-height:min(50dvh,430px)}
+  body.waistControls:not(.collapsed) #tracePanel{top:61px}
+  body.waistControls .panelHeading{padding-right:0}
+  .driveTabs{gap:14px}.driveTabs button{font-size:15px}
+  #headModes{position:static;margin:8px 0}
+  #waistPane{margin-top:7px}
+  #leanSliders{display:flex;gap:18px}
+  #leanSliders .wRange{flex:1;min-width:0}
+  .wRange label{font-size:13px}.wSwitch button{padding-block:7px}
+  .wRead{padding-block:5px}.wMeters{margin:8px 0 0}.wMeters td{padding-block:1px}
+  .wMeters th{padding-block:3px}.wSelect{margin-block:6px}
+  #wLoad{width:75%}.wViews button{padding:7px 3px}
+  #testControls .wRange,#testControls .wSelect{margin-top:7px}
+  #testControls .wPartner{margin:4px 0}.wPartner .wSwitch{width:75%}
+  body.waistControls #solverLine{padding-block:8px}
+}
+@media(max-height:600px){
+  body.waistControls #panel{width:min(43vw,280px);min-width:246px}
+}
+@media(max-width:380px){.driveTabs{gap:11px}.wMeters{font-size:11px}}
+
+/* Keep simulation pace in sight while a phone is pointed at the mechanism. */
+@media(max-width:600px) and (min-height:601px){
+  body.waistControls #panel{max-height:min(54dvh,464px);padding-block:9px 6px}
+  body.waistControls.tracing #panel{max-height:min(49dvh,415px)}
+  body.waistControls #solverLine{
+    position:absolute;right:48px;top:9px;flex-direction:column;align-items:end;
+    gap:2px;padding:0;line-height:1.2;font-size:10px;border:0}
+  body.waistControls #solverState{font-size:10.5px}
+  body.waistControls .footer{padding-top:2px}
+  body.waistControls #wMessage{margin:6px 0 2px}
+  .wTools{margin:0 0 2px}
+  #testControls .wRange{margin-block:4px}
+  #testControls .wSelect{margin-block:5px}
+}
+@media(max-width:360px) and (min-height:601px){
+  body.waistControls .driveTabs{gap:10px}
+  body.waistControls .driveTabs button{font-size:13px}
+  body.waistControls #solverLine{right:42px}
+  body.waistControls #solverReadout{font-size:9px}
+}

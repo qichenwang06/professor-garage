@@ -335,6 +335,7 @@ host.buildHeadInterior=function(k){
    head.updateMatrixWorld(true);moving.updateMatrixWorld(true);neck.updateMatrixWorld(true);
    if(refresh){route(local);strapMatch(q.turn,undefined,q.lean||0)}
  }
+ function measured(q){apply(q);shaft.rotation.y=q.neck*D}
  function move(mode,request){
    const result=motion.sweep(mode,state,request,guard);
    state={...result.q};apply(state);
@@ -350,7 +351,7 @@ host.buildHeadInterior=function(k){
  function reset(){state={...motion.home};restore()}
  function check(fn){guard=fn}
  apply(state,false);route(new T.Quaternion());
- return {fixed,heel,moving,lowerDrive,shaft,yaw,cross,deck,core,spindle,harness,roots,pair,move,preview,transforms,check,reset,restore,
+ return {fixed,heel,moving,lowerDrive,shaft,yaw,cross,deck,core,spindle,harness,roots,pair,move,measured,preview,transforms,check,reset,restore,
    get q(){return {...state}}};
 };
 })(window);
