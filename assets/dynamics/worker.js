@@ -2,8 +2,17 @@
    One persistent Worker holds the model, motor controller and state. */
 function professorPhysicsWorker(){
   'use strict';
-  let sim,running=false,tickTimer,clock,start,atStart=0,pace=0,steps=0;
-  function pause(){running=false;clearTimeout(tickTimer)}
+  let sim,running=false,tickTimer,clock,due,pace=0,steps=0,epoch=0;
+  // Yield to commands between solver batches. Repeated zero-delay timers
+  // add a multi-millisecond delay per batch in some browsers.
+  const queue=new MessageChannel();
+  queue.port1.onmessage=e=>{if(e.data===epoch)tick()};
+  function schedule(delay){
+    const tag=epoch;
+    if(delay>=1)tickTimer=setTimeout(()=>queue.port2.postMessage(tag),delay);
+    else queue.port2.postMessage(tag);
+  }
+  function pause(){running=false;epoch++;clearTimeout(tickTimer)}
   function publish(n,extra={}){
     const snapshot=sim.observe();
     self.postMessage({type:'pose',n,pace,running,...extra,snapshot});
@@ -20,14 +29,17 @@ function professorPhysicsWorker(){
       const elapsed=performance.now()-clock;
       if(elapsed>=350){pace=1000*steps*sim.dt/elapsed;clock=performance.now();steps=0}
       publish(null);
-      const lag=performance.now()-before;
-      tickTimer=setTimeout(tick,Math.max(0,count*sim.dt*1000-lag));
+      // At most one batch ahead. Discard wall-clock debt on a slow machine,
+      // keep the same 0.5 ms step and never take a backlog of catch-up steps.
+      const end=performance.now();
+      due=Math.max(end,due+1000*count*sim.dt);
+      schedule(due-end);
     }catch(e){pause();self.postMessage({type:'failure',message:String(e)})}
   }
   function play(){
     if(running)return;
-    running=true;start=clock=performance.now();atStart=sim.observe().time_s;steps=0;
-    tickTimer=setTimeout(tick,0);
+    running=true;due=clock=performance.now();steps=0;
+    schedule(0);
   }
   self.onmessage=async({data:a})=>{
     try{
@@ -40,7 +52,7 @@ function professorPhysicsWorker(){
       if(a.type==='step'&&(!Number.isSafeInteger(a.steps)||a.steps<0))throw Error('Invalid step count');
       if(a.type==='play')play();
       if(a.type==='pause')pause();
-      if(a.type==='reset'){sim.reset();pace=0}
+      if(a.type==='reset'){sim.reset();pace=steps=0;due=clock=performance.now()}
       if(a.command)sim.command(a.command);
       if(a.type==='step'){
         pause();

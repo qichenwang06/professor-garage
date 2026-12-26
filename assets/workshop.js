@@ -130,7 +130,7 @@
  if(query.includes('clean'))focus(true);
  if(query.includes('inspection'))el('lighting').click();
  // Screen refresh follows interaction or playback. Idle views consume no draw calls.
- let last=performance.now(),tick=0,painting=false;
+ let last=performance.now(),lastSim=0,tick=0,painting=false;
  function draw(){
    if(painting)return;
    painting=true;
@@ -149,9 +149,14 @@
  function update(now){
    const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
    if(!match?.active){
-     if(!physics.paused){
-       if(headTools.advance(dt))needsPaint=true;
-       if(manager.advance(dt))needsPaint=true;
+     // Scripted targets use the exact elapsed solver steps. A camera can
+     // keep orbiting in wall time even when the mechanism runs slowly.
+     const simTime=physics.snapshot?.time_s??0;
+     const motionDt=Math.max(0,simTime-lastSim);
+     lastSim=simTime;
+     if(!physics.paused&&motionDt>0){
+       if(headTools.advance(motionDt))needsPaint=true;
+       if(manager.advance(motionDt))needsPaint=true;
      }
      if(physics.update(now,needsPaint)){needsPaint=true;dirtyShadow=true}
      if(director.advance(dt))needsPaint=true;
